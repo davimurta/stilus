@@ -8,5 +8,5 @@ export {
   verifyWebhook,
 } from "./webhook.js";
 export type { RevalidatePayload, WebhookVerification } from "./webhook.js";
-export { MAX_SYNC_KEYS, syncKeySchema, syncRequestSchema } from "./sync.js";
+export { MAX_SYNC_KEYS, MAX_TEXT_LENGTH, syncKeySchema, syncRequestSchema } from "./sync.js";
 export type { SyncKey, SyncRequest, SyncResult } from "./sync.js";

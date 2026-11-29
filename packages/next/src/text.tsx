@@ -1,10 +1,5 @@
-import {
-  Fragment,
-  createElement,
-  type ComponentPropsWithoutRef,
-  type ElementType,
-  type ReactNode,
-} from "react";
+import { createElement, type ComponentPropsWithoutRef, type ElementType } from "react";
+import { editorAttributes, withLineBreaks } from "./render.js";
 import { t } from "./server.js";
 
 type TextOwnProps<T extends ElementType> = {
@@ -16,22 +11,14 @@ type TextOwnProps<T extends ElementType> = {
   as?: T;
   /** Shown to editors; read by the CLI. Not rendered. */
   description?: string;
-  /** Allows line breaks (rendered as <br>). Read by the CLI. Not rendered. */
+  /** Allows line breaks (rendered as <br>). Read by the CLI; tells the editor to accept them. */
   multiline?: boolean;
+  /** Character limit. Read by the CLI (enforced by the API) and shown live in the editor. */
+  maxLength?: number;
 };
 
 export type TextProps<T extends ElementType = "span"> = TextOwnProps<T> &
   Omit<ComponentPropsWithoutRef<T>, keyof TextOwnProps<T> | "dangerouslySetInnerHTML">;
-
-/** Line breaks of multiline texts become <br> elements; the text itself stays plain. */
-function withLineBreaks(value: string): ReactNode {
-  if (!value.includes("\n")) return value;
-  return value
-    .split("\n")
-    .map((line, index) =>
-      createElement(Fragment, { key: index }, index > 0 ? createElement("br") : null, line),
-    );
-}
 
 /**
  * Editable text. Renders `<as data-stilus-key="k">value</as>` on the server.
@@ -44,10 +31,15 @@ export async function Text<T extends ElementType = "span">({
   // Removed so they never reach the DOM.
   description,
   multiline,
+  maxLength,
   ...rest
 }: TextProps<T>) {
   const value = await t(k, children);
   // Also stripped at runtime: the value must never be interpreted as HTML.
   const { dangerouslySetInnerHTML, ...safeProps } = rest as Record<string, unknown>;
-  return createElement(as ?? "span", { ...safeProps, "data-stilus-key": k }, withLineBreaks(value));
+  return createElement(
+    as ?? "span",
+    { ...safeProps, ...editorAttributes(k, { multiline, maxLength }) },
+    withLineBreaks(value),
+  );
 }

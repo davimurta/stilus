@@ -68,3 +68,24 @@ export function normalizeEditedText(raw: string): string {
     .replace(/\u00a0/g, " ")
     .replace(/\n$/, "");
 }
+
+/** Length in characters as people count them (code points), like the API does. */
+export function characterCount(value: string): number {
+  return [...value].length;
+}
+
+/** Live counter of the text being edited. `max` comes from `data-stilus-max`. */
+export function describeLength(
+  value: string,
+  max: number | null,
+): { label: string; over: boolean } | null {
+  if (max === null) return null;
+  const count = characterCount(value);
+  return { label: `${count} de ${max} caracteres`, over: count > max };
+}
+
+/** `data-stilus-max` as a positive whole number, or null. */
+export function parseMaxLength(raw: string | null | undefined): number | null {
+  const value = Number(raw);
+  return raw && Number.isInteger(value) && value > 0 ? value : null;
+}

@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Text } from "./text.js";
-import { t } from "./server.js";
+import { editableText, t } from "./server.js";
 
 const env = {
   STILUS_SITE_ID: "00000000-0000-4000-8000-000000000001",
@@ -97,6 +97,28 @@ describe("Text", () => {
   });
 });
 
+describe("editor attributes", () => {
+  it("marks multiline texts and the character limit for the editor", async () => {
+    stubApi({});
+    const element = (await Text({
+      as: "p",
+      k: "about.body",
+      multiline: true,
+      maxLength: 500,
+      children: "Padrão",
+    })) as Rendered;
+    expect(renderToStaticMarkup(element)).toBe(
+      '<p data-stilus-key="about.body" data-stilus-multiline="" data-stilus-max="500">Padrão</p>',
+    );
+  });
+
+  it("adds nothing for a plain single-line text", async () => {
+    stubApi({});
+    const element = (await Text({ k: "home.a", children: "Padrão" })) as Rendered;
+    expect(renderToStaticMarkup(element)).toBe('<span data-stilus-key="home.a">Padrão</span>');
+  });
+});
+
 describe("multiline texts", () => {
   it("renders line breaks as <br> and keeps every line escaped", async () => {
     stubApi({ "about.body": "Linha 1\n<b>Linha 2</b>" });
@@ -127,5 +149,23 @@ describe("t", () => {
 
     expect(await t("home.meta.title", "Título padrão")).toBe("Título padrão");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("editableText", () => {
+  it("returns the stored value with the key and the editor options", async () => {
+    stubApi({ "home.faq.q1": "Valor da API" });
+    expect(await editableText("home.faq.q1", "Padrão", { maxLength: 120 })).toEqual({
+      k: "home.faq.q1",
+      value: "Valor da API",
+      maxLength: 120,
+    });
+  });
+
+  it("falls back to the default and keeps the multiline flag", async () => {
+    stubApi({});
+    expect(
+      await editableText("home.faq.a1", "Padrão", { multiline: true, description: "Resposta" }),
+    ).toEqual({ k: "home.faq.a1", value: "Padrão", multiline: true });
   });
 });

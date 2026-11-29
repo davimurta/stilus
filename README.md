@@ -154,12 +154,12 @@ import { Text, t } from "@davimurta/stilus-next";
 <Text as="h1" k="home.hero.title">Welcome</Text>
 <Text as={Link} href="/contato" className="button" k="home.hero.cta">Contact us</Text>
 
-// Texts that accept line breaks
-<Text as="p" multiline k="about.body">First line</Text>
+// Texts that accept line breaks, and a character limit (live counter in the editor)
+<Text as="p" multiline maxLength={500} k="about.body">First line</Text>
 
 // Outside JSX: metadata, alt, placeholder
 export async function generateMetadata() {
-  return { title: await t("home.meta.title", "Default title") };
+  return { title: await t("home.meta.title", "Default title", { maxLength: 60 }) };
 }
 ```
 
@@ -177,13 +177,29 @@ import { Text as StilusText } from "@davimurta/stilus-next";
 </Text>;
 ```
 
+**Lists** rendered with `.map()` over an `as const` list get one key per item:
+
+```tsx
+{
+  aboutContent.paragraphs.map((paragraph, i) => (
+    <Text key={paragraph} k={`home.about.paragraph-${i + 1}`}>
+      {paragraph}
+    </Text>
+  ));
+}
+// home.about.paragraph-1, home.about.paragraph-2, …
+```
+
 Rules:
 
 - Keys are lowercase segments separated by dots: `home.hero.title`, `about.team.member-1`. The first
   segment is the page shown on the panel.
 - `k` and `description` must be string literals. The default text must be plain text or a constant
   whose type is one string. Anything else is an error with file and line, and `sync` sends nothing.
-- `<Text>` is a Server Component. Client Components receive texts as props from a Server Component.
+- `<Text>` is a Server Component. For Client Components, get the text on the server with
+  `await editableText("home.faq.q1", "Default", { maxLength: 120 })` and render it on the client
+  with `<EditableText text={question} />` (from `@davimurta/stilus-next/client`): it stays
+  clickable in edit mode.
 - Values are rendered as plain text (React escapes them); line breaks become `<br>`.
 
 ## Editing

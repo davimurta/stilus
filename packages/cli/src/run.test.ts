@@ -43,7 +43,7 @@ describe("stilus scan", () => {
     const t = io();
     await run(["scan", project('const a = <Text k="home.a">Oi</Text>;'), "--json"], t.io);
     expect(JSON.parse(t.out.join("\n"))).toEqual({
-      keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line" }],
+      keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line", maxLength: null }],
     });
   });
 
@@ -51,7 +51,9 @@ describe("stilus scan", () => {
     const t = io();
     const code = await run(["scan", project("const a = <Text k={key}>Oi</Text>;")], t.io);
     expect(code).toBe(1);
-    expect(t.err[0]).toBe("error    page.tsx:2  The k prop of <Text> must be a string literal.");
+    expect(t.err[0]).toBe(
+      "error    page.tsx:2  The k prop of <Text> must be a string literal, or a template literal inside .map() over an `as const` list.",
+    );
   });
 
   it("prints usage for an unknown command", async () => {
@@ -77,7 +79,9 @@ describe("stilus sync", () => {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer stilus_sk_secret" },
         body: JSON.stringify({
-          keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line" }],
+          keys: [
+            { key: "home.a", defaultValue: "Oi", page: "home", kind: "line", maxLength: null },
+          ],
         }),
       }),
     );

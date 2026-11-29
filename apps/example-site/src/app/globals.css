@@ -126,3 +126,22 @@ main {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+.faq {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line, #e3e3dc);
+}
+.faq h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { textKeySchema } from "./key.js";
 
 export const MAX_SYNC_KEYS = 5000;
+/** Hard cap of any text value; a text's own limit must stay within it. */
+export const MAX_TEXT_LENGTH = 10_000;
 
 export const syncKeySchema = z.object({
   key: textKeySchema,
@@ -9,6 +11,11 @@ export const syncKeySchema = z.object({
   description: z.string().max(500).optional(),
   page: z.string().max(100).optional(),
   kind: z.enum(["line", "multiline"]).optional(),
+  /**
+   * Character limit declared in the code (`maxLength`). `null` clears the limit; absent (older
+   * CLIs) keeps whatever the panel has.
+   */
+  maxLength: z.number().int().min(1).max(MAX_TEXT_LENGTH).nullable().optional(),
 });
 
 export const syncRequestSchema = z

@@ -5,54 +5,56 @@ import Link from "next/link";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     // The layout's title.template only applies to child segments, not to this root page.
-    title: { absolute: await t("home.meta.title", "Início | Oficina Exemplo") },
+    title: { absolute: await t("home.meta.title", "Início | Oficina Exemplo", { maxLength: 160 }) },
     description: await t(
       "home.meta.description",
       "Consertos e manutenção com atendimento rápido e preço justo.",
+      { maxLength: 160 },
     ),
   };
 }
+
+const features = [
+  {
+    slug: "same-day",
+    title: "Atendimento no mesmo dia",
+    body: "Chamados abertos até as 14h são atendidos no mesmo dia útil.",
+  },
+  {
+    slug: "warranty",
+    title: "Garantia de 90 dias",
+    body: "Todo serviço tem garantia por escrito, sem letras miúdas.",
+  },
+  { slug: "free-quote", title: "Orçamento sem custo", body: "Você só paga se aprovar o serviço." },
+] as const;
 
 export default function HomePage() {
   return (
     <>
       <section className="hero">
-        <Text as="h1" k="home.hero.title" description="Título principal">
+        <Text as="h1" k="home.hero.title" description="Título principal" maxLength={160}>
           Consertos rápidos, feitos com cuidado
         </Text>
-        <Text as="p" className="lead" multiline k="home.hero.lead">
+        <Text as="p" className="lead" multiline k="home.hero.lead" maxLength={1000}>
           Há mais de 20 anos cuidando dos equipamentos da sua casa e da sua empresa.
         </Text>
-        <Text as={Link} href="/contato" className="button" k="home.hero.cta">
+        <Text as={Link} href="/contato" className="button" k="home.hero.cta" maxLength={160}>
           Peça um orçamento
         </Text>
       </section>
 
+      {/* A list: the CLI turns each item into its own keys (home.features.<slug>.title/body). */}
       <ul className="features">
-        <li>
-          <Text as="h2" k="home.features.same-day.title">
-            Atendimento no mesmo dia
-          </Text>
-          <Text as="p" multiline k="home.features.same-day.body">
-            Chamados abertos até as 14h são atendidos no mesmo dia útil.
-          </Text>
-        </li>
-        <li>
-          <Text as="h2" k="home.features.warranty.title">
-            Garantia de 90 dias
-          </Text>
-          <Text as="p" multiline k="home.features.warranty.body">
-            Todo serviço tem garantia por escrito, sem letras miúdas.
-          </Text>
-        </li>
-        <li>
-          <Text as="h2" k="home.features.free-quote.title">
-            Orçamento sem custo
-          </Text>
-          <Text as="p" multiline k="home.features.free-quote.body">
-            Você só paga se aprovar o serviço.
-          </Text>
-        </li>
+        {features.map((feature) => (
+          <li key={feature.slug}>
+            <Text as="h2" k={`home.features.${feature.slug}.title`} maxLength={160}>
+              {feature.title}
+            </Text>
+            <Text as="p" multiline k={`home.features.${feature.slug}.body`} maxLength={1000}>
+              {feature.body}
+            </Text>
+          </li>
+        ))}
       </ul>
     </>
   );

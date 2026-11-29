@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  characterCount,
   clearEditState,
+  describeLength,
+  parseMaxLength,
   hasEditFlag,
   isEditingEnabled,
   normalizeEditedText,
@@ -102,5 +105,30 @@ describe("flash message", () => {
     setFlash(storage, "Salvo.");
     expect(takeFlash(storage)).toBe("Salvo.");
     expect(takeFlash(storage)).toBeNull();
+  });
+});
+
+describe("character limit", () => {
+  it("counts characters as people do", () => {
+    expect(characterCount("Olá")).toBe(3);
+    expect(characterCount("👍🏽")).toBe(2);
+  });
+
+  it("describes the length against the limit", () => {
+    expect(describeLength("Olá", 10)).toEqual({ label: "3 de 10 caracteres", over: false });
+    expect(describeLength("x".repeat(11), 10)).toEqual({
+      label: "11 de 10 caracteres",
+      over: true,
+    });
+    expect(describeLength("sem limite", null)).toBeNull();
+  });
+
+  it("reads data-stilus-max", () => {
+    expect(parseMaxLength("160")).toBe(160);
+    expect(parseMaxLength(undefined)).toBeNull();
+    expect(parseMaxLength("")).toBeNull();
+    expect(parseMaxLength("0")).toBeNull();
+    expect(parseMaxLength("abc")).toBeNull();
+    expect(parseMaxLength("1.5")).toBeNull();
   });
 });

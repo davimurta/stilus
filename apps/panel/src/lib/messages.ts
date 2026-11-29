@@ -3,6 +3,8 @@ export const messages = {
   appTitle: "Stilus",
   login: {
     title: "Entrar no painel",
+    subtitle: "Gerencie os textos dos seus sites.",
+    footer: "Stilus · edição de textos para sites Next.js",
     email: "E-mail",
     password: "Senha",
     submit: "Entrar",

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: messages.login.title };
 export default async function LoginPage() {
   if (await getPanelUser()) redirect("/sites");
   return (
-    <main>
+    <main className="auth">
       <LoginForm />
     </main>
   );

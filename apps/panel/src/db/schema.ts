@@ -175,3 +175,21 @@ export const activityLog = pgTable(
   },
   (table) => [index("activity_log_site_created_idx").on(table.siteId, table.createdAt)],
 );
+
+/**
+ * Background retries of the revalidation webhook, one row per site while the site has not
+ * answered. Removed when a revalidation succeeds. `failed` means the retries ran out.
+ */
+export const revalidationRetries = pgTable("revalidation_retries", {
+  siteId: uuid("site_id")
+    .primaryKey()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["pending", "failed"] })
+    .notNull()
+    .default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull(),
+  lastError: text("last_error").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

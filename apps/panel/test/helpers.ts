@@ -10,7 +10,7 @@ export const db = () => getDb();
 
 export async function resetDatabase(): Promise<void> {
   await db().execute(
-    "TRUNCATE activity_log, text_versions, texts, memberships, sites, verifications, sessions, accounts, users RESTART IDENTITY CASCADE",
+    "TRUNCATE revalidation_retries, activity_log, text_versions, texts, memberships, sites, verifications, sessions, accounts, users RESTART IDENTITY CASCADE",
   );
 }
 

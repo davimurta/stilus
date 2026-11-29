@@ -29,6 +29,13 @@
       "when": 1795971818867,
       "tag": "0003_platform_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795980024850,
+      "tag": "0004_revalidation_retries",
+      "breakpoints": true
     }
   ]
 }

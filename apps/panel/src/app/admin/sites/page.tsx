@@ -32,6 +32,7 @@ export default async function AdminSitesPage() {
                   <th>{m.columns.domain}</th>
                   <th>{m.columns.owner}</th>
                   <th>{m.columns.members}</th>
+                  <th>{m.columns.revalidation}</th>
                   <th>{m.columns.createdAt}</th>
                   <th>
                     <span className="sr-only">{m.manage}</span>
@@ -45,6 +46,15 @@ export default async function AdminSitesPage() {
                     <td>{site.domain}</td>
                     <td>{site.ownerEmail}</td>
                     <td>{site.members}</td>
+                    <td>
+                      {site.revalidation === "ok" ? (
+                        m.revalidationState.ok
+                      ) : (
+                        <span className="badge orphan">
+                          {m.revalidationState[site.revalidation]}
+                        </span>
+                      )}
+                    </td>
                     <td>{formatDate(site.createdAt)}</td>
                     <td>
                       <Link

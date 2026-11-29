@@ -53,7 +53,13 @@ export const messages = {
       sites: "Sites",
       createdAt: "Criado em",
       role: "Papel",
+      revalidation: "Atualização",
     },
+    revalidationState: {
+      ok: "Em dia",
+      retrying: "Tentando de novo",
+      failed: "Falhou",
+    } as Record<string, string>,
     noSites: "Nenhum site cadastrado.",
     manage: "Gerenciar",
     newSite: "Novo site",
@@ -168,6 +174,11 @@ export const messages = {
   },
   revalidation: {
     pending: "Salvo, atualização do site pendente. O site não respondeu ao aviso de atualização.",
+    nextAttempt: (time: string, attempts: number, max: number) =>
+      `Tentando de novo automaticamente: próxima tentativa às ${time} (${attempts} de ${max} feitas).`,
+    gaveUp: (max: number) =>
+      `As ${max} tentativas automáticas acabaram. Confira se o site está no ar e clique em Revalidar agora.`,
+    lastError: (error: string) => `Último erro: ${error}`,
     retry: "Revalidar agora",
     retrying: "Revalidando…",
     done: "Site atualizado.",

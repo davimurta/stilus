@@ -55,8 +55,17 @@ pnpm --filter panel admin demote --email ana@empresa.com
 - `/sites/{siteId}/textos/{key}`: edit a text with a live character counter (the limit is also
   enforced by the server), see its history (author and date) and restore any version. A restore is
   a normal edit, so it can be undone too.
-- When the last call to the site's revalidation webhook failed, the site pages show
-  "Salvo, atualização do site pendente" with a **Revalidar agora** button.
+- When the site's revalidation webhook does not answer (3 attempts during the save), the panel
+  keeps trying in the background: after 30 s, 1, 2, 4… minutes, capped at 1 hour, up to 10
+  attempts. The site pages show "Salvo, atualização do site pendente", the time of the next
+  attempt, how many were made and the last error, with a **Revalidar agora** button. When the
+  retries run out, the banner says so; a new edit starts a new set. `/admin/sites` shows each
+  site's state (Em dia, Tentando de novo, Falhou).
+- Who runs the retries: on a long-running server (`next start`, Railway) a worker started by
+  `src/instrumentation.ts` checks every 30 seconds (`STILUS_RETRY_INTERVAL_MS`; turn it off with
+  `STILUS_RETRY_WORKER=off`). On serverless hosts, call `GET /api/v1/cron/revalidations` with
+  `Authorization: Bearer <CRON_SECRET>` (disabled without `CRON_SECRET`). Several instances are
+  safe: each retry is claimed with `FOR UPDATE SKIP LOCKED`.
 - Every change from the panel goes through the same code as the API: permission check, validation,
   version, activity log and the signed webhook.
 

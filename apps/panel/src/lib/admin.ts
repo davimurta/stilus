@@ -2,7 +2,14 @@ import { randomBytes } from "node:crypto";
 import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../db/client";
-import { activityLog, memberships, sessions, sites, users } from "../db/schema";
+import {
+  activityLog,
+  memberships,
+  revalidationRetries,
+  sessions,
+  sites,
+  users,
+} from "../db/schema";
 import { generateSiteApiKey, hashSiteApiKey } from "./site-auth";
 import { createUserWithPassword, setUserPassword } from "./users";
 
@@ -174,9 +181,11 @@ export type AdminSiteRow = {
   ownerEmail: string;
   members: number;
   createdAt: Date;
+  /** Site revalidation: up to date, background retries running, or retries ran out. */
+  revalidation: "ok" | "retrying" | "failed";
 };
 
-/** Every site, with its owner and member count. */
+/** Every site, with its owner, member count and revalidation state. */
 export async function adminSiteOverview(db: Database): Promise<AdminSiteRow[]> {
   const memberCounts = db
     .select({ siteId: memberships.siteId, members: count().as("members") })
@@ -191,12 +200,18 @@ export async function adminSiteOverview(db: Database): Promise<AdminSiteRow[]> {
       ownerEmail: users.email,
       members: memberCounts.members,
       createdAt: sites.createdAt,
+      retryStatus: revalidationRetries.status,
     })
     .from(sites)
     .innerJoin(users, eq(users.id, sites.ownerId))
     .leftJoin(memberCounts, eq(memberCounts.siteId, sites.id))
+    .leftJoin(revalidationRetries, eq(revalidationRetries.siteId, sites.id))
     .orderBy(asc(sites.name));
-  return rows.map((row) => ({ ...row, members: Number(row.members ?? 0) }));
+  return rows.map(({ retryStatus, ...row }) => ({
+    ...row,
+    members: Number(row.members ?? 0),
+    revalidation: retryStatus === "failed" ? "failed" : retryStatus ? "retrying" : "ok",
+  }));
 }
 
 export type AdminMember = {

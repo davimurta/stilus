@@ -247,7 +247,12 @@ describe("overviews", () => {
     await createUser("idle@example.com");
 
     expect(await adminSiteOverview(db())).toEqual([
-      expect.objectContaining({ id: site.id, ownerEmail: owner.email, members: 2 }),
+      expect.objectContaining({
+        id: site.id,
+        ownerEmail: owner.email,
+        members: 2,
+        revalidation: "ok",
+      }),
     ]);
     const usersByEmail = Object.fromEntries(
       (await adminUserOverview(db())).map((row) => [row.email, row.sites]),

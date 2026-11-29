@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../db/client";
-import { memberships, sessions, sites, users } from "../db/schema";
+import { activityLog, memberships, sessions, sites, users } from "../db/schema";
 import { generateSiteApiKey, hashSiteApiKey } from "./site-auth";
 import { createUserWithPassword, setUserPassword } from "./users";
 
@@ -127,6 +127,9 @@ export async function adminGrant(
 export async function adminRevoke(db: Database, input: { email: string; siteId: string }) {
   const user = await findUser(db, input.email);
   const site = await findSite(db, input.siteId);
+  if (site.ownerId === user.id) {
+    throw new AdminError(`${user.email} é dono de ${site.name} e não pode perder o acesso.`);
+  }
   const removed = await db
     .delete(memberships)
     .where(and(eq(memberships.userId, user.id), eq(memberships.siteId, site.id)))
@@ -140,4 +143,139 @@ export async function adminListSites(db: Database) {
     .select({ id: sites.id, name: sites.name, domain: sites.domain })
     .from(sites)
     .orderBy(asc(sites.name));
+}
+
+/** Platform admins manage every site and user from the panel's /admin area. */
+export async function adminSetPlatformAdmin(
+  db: Database,
+  input: { email: string; isPlatformAdmin: boolean },
+) {
+  const user = await findUser(db, input.email);
+  await db
+    .update(users)
+    .set({ isPlatformAdmin: input.isPlatformAdmin })
+    .where(eq(users.id, user.id));
+  return { user };
+}
+
+export async function isPlatformAdmin(db: Database, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ isPlatformAdmin: users.isPlatformAdmin })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return row?.isPlatformAdmin === true;
+}
+
+export type AdminSiteRow = {
+  id: string;
+  name: string;
+  domain: string;
+  ownerEmail: string;
+  members: number;
+  createdAt: Date;
+};
+
+/** Every site, with its owner and member count. */
+export async function adminSiteOverview(db: Database): Promise<AdminSiteRow[]> {
+  const memberCounts = db
+    .select({ siteId: memberships.siteId, members: count().as("members") })
+    .from(memberships)
+    .groupBy(memberships.siteId)
+    .as("member_counts");
+  const rows = await db
+    .select({
+      id: sites.id,
+      name: sites.name,
+      domain: sites.domain,
+      ownerEmail: users.email,
+      members: memberCounts.members,
+      createdAt: sites.createdAt,
+    })
+    .from(sites)
+    .innerJoin(users, eq(users.id, sites.ownerId))
+    .leftJoin(memberCounts, eq(memberCounts.siteId, sites.id))
+    .orderBy(asc(sites.name));
+  return rows.map((row) => ({ ...row, members: Number(row.members ?? 0) }));
+}
+
+export type AdminMember = {
+  userId: string;
+  name: string;
+  email: string;
+  role: "admin" | "editor";
+  isOwner: boolean;
+};
+
+/** A site with its members (owner first, then by email). */
+export async function adminSiteDetail(db: Database, siteId: string) {
+  const site = await findSite(db, siteId);
+  const rows = await db
+    .select({
+      userId: users.id,
+      name: users.name,
+      email: users.email,
+      role: memberships.role,
+    })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(eq(memberships.siteId, site.id))
+    .orderBy(asc(users.email));
+  const members: AdminMember[] = rows
+    .map((row) => ({ ...row, isOwner: row.userId === site.ownerId }))
+    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
+  return {
+    site: {
+      id: site.id,
+      name: site.name,
+      domain: site.domain,
+      revalidateUrl: site.revalidateUrl,
+      createdAt: site.createdAt,
+    },
+    members,
+  };
+}
+
+export type AdminUserRow = {
+  id: string;
+  name: string;
+  email: string;
+  isPlatformAdmin: boolean;
+  sites: number;
+  createdAt: Date;
+};
+
+/** Every user, with how many sites each one can edit. */
+export async function adminUserOverview(db: Database): Promise<AdminUserRow[]> {
+  const siteCounts = db
+    .select({ userId: memberships.userId, sites: count().as("sites") })
+    .from(memberships)
+    .groupBy(memberships.userId)
+    .as("site_counts");
+  const rows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      isPlatformAdmin: users.isPlatformAdmin,
+      sites: siteCounts.sites,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .leftJoin(siteCounts, eq(siteCounts.userId, users.id))
+    .orderBy(asc(users.email));
+  return rows.map((row) => ({ ...row, sites: Number(row.sites ?? 0) }));
+}
+
+/** Audit trail of admin actions done from the panel. Never contains secrets. */
+export async function logAdminAction(
+  db: Database,
+  entry: { userId: string; siteId?: string; action: string; detail?: string },
+) {
+  await db.insert(activityLog).values({
+    userId: entry.userId,
+    siteId: entry.siteId ?? null,
+    action: entry.action,
+    detail: entry.detail ?? null,
+  });
 }

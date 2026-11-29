@@ -49,6 +49,8 @@ global CSS does not change it and it does not leak into the site. It sits inside
 - `redirectTo`: same-site path to open after login (default `/`).
 - `apiBase`: base path of the Stilus route (default `/api/stilus`).
 - `unstyled`: renders only the bare `<form>` with no classes or styles, to style it yourself.
+- `forgotPasswordHref`: shows an "Esqueci minha senha" link, usually
+  `<STILUS_API_URL>/recuperar-senha` (the page `stilus init` generates passes it).
 
 If they are missing or invalid, the site still builds and renders the default texts (a warning
 is logged once).

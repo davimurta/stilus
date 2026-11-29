@@ -3,6 +3,7 @@ export const messages = {
   loginTitle: "Entrar para editar",
   loginSubtitle: "Use sua conta do Stilus para editar os textos deste site.",
   loginFooter: "Edição de textos com Stilus",
+  forgotPassword: "Esqueci minha senha",
   email: "E-mail",
   password: "Senha",
   submit: "Entrar",

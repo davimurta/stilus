@@ -41,6 +41,14 @@ test("editor logs in through /editar and gets the session cookie and the edit fl
   expect(await page.evaluate(() => document.cookie)).not.toContain("stilus_session");
 });
 
+test("the site login links to the panel's password recovery", async ({ page }) => {
+  await page.goto(`${SITE_URL}/editar`);
+  await expect(page.getByRole("link", { name: "Esqueci minha senha" })).toHaveAttribute(
+    "href",
+    `${PANEL_URL}/recuperar-senha`,
+  );
+});
+
 test("wrong password shows an error and sets no cookie", async ({ page, context }) => {
   await page.goto(`${SITE_URL}/editar`);
   await page.getByLabel("E-mail").fill(ADMIN.email);

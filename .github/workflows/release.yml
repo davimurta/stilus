@@ -1,0 +1,74 @@
+name: Release
+
+# Publishes the three packages to npm when a version tag (v1.2.3) is pushed.
+# Uses npm trusted publishing (OIDC): no npm token is stored in GitHub. Each package must list
+# this repository and this workflow file as its trusted publisher on npmjs.com.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      - name: Use an npm with trusted publishing (11.5.1 or later)
+        run: npm install -g npm@11
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check that the tag matches the package versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for dir in packages/shared packages/cli packages/next; do
+            version="$(node -p "require('./$dir/package.json').version")"
+            if [ "$version" != "$tag" ]; then
+              echo "::error::$dir is at $version, but the tag is v$tag"
+              exit 1
+            fi
+          done
+
+      - name: Lint, typecheck, test and build the packages
+        run: |
+          pnpm turbo run lint typecheck build --filter="./packages/*"
+          pnpm vitest run --project unit
+
+      - name: Pack (replaces workspace:* with real versions)
+        run: |
+          mkdir -p "$RUNNER_TEMP/packages"
+          for dir in packages/shared packages/cli packages/next; do
+            (cd "$dir" && pnpm pack --pack-destination "$RUNNER_TEMP/packages")
+          done
+
+      - name: Publish (shared first, the others depend on it)
+        run: |
+          for dir in packages/shared packages/cli packages/next; do
+            name="$(node -p "require('./$dir/package.json').name")"
+            version="$(node -p "require('./$dir/package.json').version")"
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping."
+              continue
+            fi
+            file="$(echo "$name" | sed 's/^@//; s/\//-/')-$version.tgz"
+            npm publish "$RUNNER_TEMP/packages/$file" --access public --provenance
+          done

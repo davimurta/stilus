@@ -1,11 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { runAdmin } from "@/admin/run";
+import {
+  adminSiteDetail,
+  adminSiteOverview,
+  adminUserOverview,
+  isPlatformAdmin,
+} from "@/lib/admin";
 import { accounts, memberships, sites, users } from "@/db/schema";
 import { getUserFromRequest } from "@/lib/auth";
 import { authenticateSite } from "@/lib/site-auth";
 import { verifyWebhook, signWebhookBody } from "@davimurta/stilus-shared";
-import { createSite, createUser, db, login } from "../helpers";
+import { addMember, createSite, createUser, db, login } from "../helpers";
 
 async function admin(args: string[], stdin = "") {
   const out: string[] = [];
@@ -198,6 +204,74 @@ describe("grant and revoke", () => {
         ])
       ).code,
     ).toBe(1);
+  });
+});
+
+describe("site owner", () => {
+  it("cannot lose access to their own site", async () => {
+    const { site, owner } = await createSite();
+    await addMember(owner.id, site.id, "admin");
+    const result = await admin(["revoke", "--email", owner.email, "--site", site.id]);
+    expect(result.code).toBe(1);
+    expect(result.err[0]).toMatch(/é dono de/);
+    expect(
+      await db().select().from(memberships).where(eq(memberships.userId, owner.id)),
+    ).toHaveLength(1);
+  });
+});
+
+describe("promote and demote", () => {
+  it("turns platform admin on and off", async () => {
+    const user = await createUser("plat@example.com");
+    expect(await isPlatformAdmin(db(), user.id)).toBe(false);
+
+    const promoted = await admin(["promote", "--email", "plat@example.com"]);
+    expect(promoted).toMatchObject({
+      code: 0,
+      out: ["plat@example.com agora é administrador da plataforma."],
+    });
+    expect(await isPlatformAdmin(db(), user.id)).toBe(true);
+
+    expect((await admin(["demote", "--email", "plat@example.com"])).code).toBe(0);
+    expect(await isPlatformAdmin(db(), user.id)).toBe(false);
+    expect((await admin(["promote", "--email", "ghost@example.com"])).code).toBe(1);
+  });
+});
+
+describe("overviews", () => {
+  it("lists every site with owner and member count, and every user with site count", async () => {
+    const { site, owner } = await createSite();
+    await addMember(owner.id, site.id, "admin");
+    const editor = await createUser("ed@example.com");
+    await addMember(editor.id, site.id, "editor");
+    await createUser("idle@example.com");
+
+    expect(await adminSiteOverview(db())).toEqual([
+      expect.objectContaining({ id: site.id, ownerEmail: owner.email, members: 2 }),
+    ]);
+    const usersByEmail = Object.fromEntries(
+      (await adminUserOverview(db())).map((row) => [row.email, row.sites]),
+    );
+    expect(usersByEmail).toMatchObject({
+      [owner.email]: 1,
+      "ed@example.com": 1,
+      "idle@example.com": 0,
+    });
+  });
+
+  it("shows a site's members with the owner first", async () => {
+    const { site, owner } = await createSite();
+    const editor = await createUser("aaa@example.com");
+    await addMember(editor.id, site.id, "editor");
+    await addMember(owner.id, site.id, "admin");
+
+    const detail = await adminSiteDetail(db(), site.id);
+    expect(detail.site).toMatchObject({ id: site.id, name: "Test site" });
+    expect(JSON.stringify(detail)).not.toMatch(/revalidateSecret|apiKeyHash/);
+    expect(detail.members.map((member) => [member.email, member.role, member.isOwner])).toEqual([
+      [owner.email, "admin", true],
+      ["aaa@example.com", "editor", false],
+    ]);
   });
 });
 

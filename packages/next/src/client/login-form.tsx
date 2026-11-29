@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { LOGIN_CLASS, LOGIN_STYLES } from "./login-styles.js";
 import { messages } from "./messages.js";
 
 export type LoginFormProps = {
@@ -8,14 +9,39 @@ export type LoginFormProps = {
   redirectTo?: string;
   /** Base path of the Stilus route handlers. Defaults to `/api/stilus`. */
   apiBase?: string;
+  /**
+   * Renders only the bare form (no page layout, no styles), for sites that style it themselves.
+   * Defaults to `false`: a full-page, self-contained login.
+   */
+  unstyled?: boolean;
 };
 
-function safePath(path: string | undefined): string {
+export function safePath(path: string | undefined): string {
   return path && path.startsWith("/") && !path.startsWith("//") ? path : "/";
 }
 
+/** Pen nib: the Stilus mark. */
+function StilusMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3l5.5 7.5L12 21l-5.5-10.5L12 3z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M12 9.5v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="9" r="1.3" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Login form for editors. Posts to the site's own Stilus route, which sets the session cookies. */
-export function LoginForm({ redirectTo, apiBase = "/api/stilus" }: LoginFormProps) {
+export function LoginForm({
+  redirectTo,
+  apiBase = "/api/stilus",
+  unstyled = false,
+}: LoginFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -44,25 +70,60 @@ export function LoginForm({ redirectTo, apiBase = "/api/stilus" }: LoginFormProp
     setSubmitting(false);
   }
 
-  return (
-    <form
-      onSubmit={onSubmit}
-      aria-label={messages.loginTitle}
-      style={{ display: "grid", gap: 12, maxWidth: 360 }}
-    >
-      <h1>{messages.loginTitle}</h1>
-      <label style={{ display: "grid", gap: 4 }}>
+  const c = (name: string) => (unstyled ? undefined : `${LOGIN_CLASS}__${name}`);
+
+  const form = (
+    <form onSubmit={onSubmit} aria-label={messages.loginTitle} className={c("card")}>
+      {unstyled ? null : (
+        <p className={c("brand")}>
+          <span className={c("mark")}>
+            <StilusMark />
+          </span>
+          <span className={c("name")}>Stilus</span>
+        </p>
+      )}
+      <div className={c("head")}>
+        <h1 className={c("title")}>{messages.loginTitle}</h1>
+        {unstyled ? null : <p className={c("subtitle")}>{messages.loginSubtitle}</p>}
+      </div>
+      <label className={c("field")}>
         {messages.email}
-        <input name="email" type="email" autoComplete="username" required />
+        <input
+          className={c("input")}
+          name="email"
+          type="email"
+          autoComplete="username"
+          inputMode="email"
+          required
+        />
       </label>
-      <label style={{ display: "grid", gap: 4 }}>
+      <label className={c("field")}>
         {messages.password}
-        <input name="password" type="password" autoComplete="current-password" required />
+        <input
+          className={c("input")}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
       </label>
-      {errorMessage ? <p role="alert">{errorMessage}</p> : null}
-      <button type="submit" disabled={submitting}>
+      {errorMessage ? (
+        <p role="alert" className={c("alert")}>
+          {errorMessage}
+        </p>
+      ) : null}
+      <button className={c("button")} type="submit" disabled={submitting} aria-busy={submitting}>
         {submitting ? messages.submitting : messages.submit}
       </button>
+      {unstyled ? null : <p className={c("footer")}>{messages.loginFooter}</p>}
     </form>
+  );
+
+  if (unstyled) return form;
+  return (
+    <div className={LOGIN_CLASS}>
+      <style>{LOGIN_STYLES}</style>
+      {form}
+    </div>
   );
 }

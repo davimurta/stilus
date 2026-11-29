@@ -22,6 +22,13 @@
       "when": 1795757277968,
       "tag": "0002_texts_created_at",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795971818867,
+      "tag": "0003_platform_admin",
+      "breakpoints": true
     }
   ]
 }

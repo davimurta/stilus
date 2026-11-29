@@ -8,6 +8,7 @@ import {
   adminRevoke,
   adminRotateSiteKey,
   adminSetPassword,
+  adminSetPlatformAdmin,
 } from "../lib/admin";
 
 export const USAGE = `Uso: pnpm --filter panel admin <comando> [opções]
@@ -19,6 +20,8 @@ export const USAGE = `Uso: pnpm --filter panel admin <comando> [opções]
   grant           --email <e-mail> --site <id> --role admin|editor
   revoke          --email <e-mail> --site <id>
   list-sites
+  promote         --email <e-mail>      (administrador da plataforma: acessa /admin no painel)
+  demote          --email <e-mail>
 
 Sem --password-stdin, uma senha aleatória é gerada e mostrada uma única vez.`;
 
@@ -115,6 +118,20 @@ export async function runAdmin(db: Database, args: string[], io: AdminIo): Promi
           siteId: required(opts, "site"),
         });
         io.out(`${user.email} não tem mais acesso a ${site.name}.`);
+        return 0;
+      }
+      case "promote":
+      case "demote": {
+        const isPlatformAdmin = command === "promote";
+        const { user } = await adminSetPlatformAdmin(db, {
+          email: required(opts, "email"),
+          isPlatformAdmin,
+        });
+        io.out(
+          isPlatformAdmin
+            ? `${user.email} agora é administrador da plataforma.`
+            : `${user.email} não é mais administrador da plataforma.`,
+        );
         return 0;
       }
       case "list-sites": {

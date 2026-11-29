@@ -36,6 +36,8 @@ export const users = pgTable(
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    // Platform admins manage every site and user from /admin. Granted with `admin promote`.
+    isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

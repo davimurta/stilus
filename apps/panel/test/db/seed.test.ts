@@ -29,6 +29,7 @@ describe("development seed", () => {
     expect(result.textCount).toBe(exampleSiteTexts.length);
     const [admin] = await db().select().from(users);
     expect(admin?.email).toBe("admin@example.com");
+    expect(admin?.isPlatformAdmin).toBe(true);
     const [account] = await db().select().from(accounts);
     expect(account?.userId).toBe(admin?.id);
     expect(account?.providerId).toBe("credential");

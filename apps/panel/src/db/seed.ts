@@ -25,6 +25,8 @@ export async function seed(db: Database, options: SeedOptions): Promise<{ textCo
     existing ??
     (await createUserWithPassword(db, { name: "Admin", email, password: options.adminPassword }));
   if (existing) await setUserPassword(db, existing.id, options.adminPassword);
+  // The development admin also manages the platform (/admin).
+  await db.update(users).set({ isPlatformAdmin: true }).where(eq(users.id, admin.id));
 
   return db.transaction(async (tx) => {
     await tx

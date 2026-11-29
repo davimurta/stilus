@@ -32,5 +32,5 @@ work is split in phases so each one ships on its own, with tests, docs and a rel
 
 ## Phase 7: reliable revalidation
 
-- [ ] Background retries of the revalidation webhook with exponential backoff, after the 3
+- [x] Background retries of the revalidation webhook with exponential backoff, after the 3
       attempts made during the save. The panel shows pending and failed revalidations.

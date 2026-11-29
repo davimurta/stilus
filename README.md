@@ -57,7 +57,8 @@ Visitors never download the editor: it is loaded only when the editor cookie is 
 - **Inline editor** on the live site: click, type, Enter to save, Esc to cancel, Shift+Enter for a
   line break, undo per browser tab, works on links and buttons without navigating.
 - **Fast and static-friendly**: one request per render pass for all texts, cached by Next with ISR;
-  pages stay static. A 1-hour safety net covers a lost webhook.
+  pages stay static. A site that does not answer the update webhook is retried in the background
+  (with backoff), and a 1-hour safety net covers the rest.
 - **Always renders**: network errors, timeouts (5 s) or a missing configuration fall back to the
   default texts in the code.
 - **Versions and history** for every text, with author and date; restore any version.
@@ -260,13 +261,14 @@ Never prefix them with `NEXT_PUBLIC_`. Without them the site builds and renders 
 
 ### Panel
 
-| Variable             | Description                                          |
-| -------------------- | ---------------------------------------------------- |
-| `DATABASE_URL`       | Postgres connection string (pooled connections work) |
-| `BETTER_AUTH_SECRET` | Session signing secret (`openssl rand -base64 32`)   |
-| `BETTER_AUTH_URL`    | Public URL of the panel                              |
-| `RESEND_API_KEY`     | Resend API key, for password recovery e-mails        |
-| `EMAIL_FROM`         | Sender of those e-mails                              |
+| Variable             | Description                                               |
+| -------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`       | Postgres connection string (pooled connections work)      |
+| `BETTER_AUTH_SECRET` | Session signing secret (`openssl rand -base64 32`)        |
+| `BETTER_AUTH_URL`    | Public URL of the panel                                   |
+| `RESEND_API_KEY`     | Resend API key, for password recovery e-mails             |
+| `EMAIL_FROM`         | Sender of those e-mails                                   |
+| `CRON_SECRET`        | Serverless only: protects the background-retry cron route |
 
 ## Deploy
 

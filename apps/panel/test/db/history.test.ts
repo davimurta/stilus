@@ -86,10 +86,13 @@ describe("getRevalidationStatus", () => {
       { siteId: site.id, keys: ["home.title"], userId: null },
       { delays: [0] },
     );
+    // Background retries are scheduled: none made yet, the first one in 30 seconds.
     expect(await getRevalidationStatus(db(), site.id)).toEqual({
       pending: true,
       since: expect.any(Date),
       error: "HTTP 500",
+      attempts: 0,
+      nextAttemptAt: expect.any(Date),
     });
   });
 

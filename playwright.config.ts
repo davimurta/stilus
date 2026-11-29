@@ -43,6 +43,8 @@ export default defineConfig({
         BETTER_AUTH_SECRET,
         BETTER_AUTH_URL: PANEL_URL,
         EMAIL_OUTBOX_FILE: EMAIL_OUTBOX,
+        // Background revalidation retries checked every second instead of every 30 seconds.
+        STILUS_RETRY_INTERVAL_MS: "1000",
       },
       reuseExistingServer: false,
       timeout: 120_000,

@@ -117,6 +117,18 @@ pnpm --filter panel admin promote --email voce@empresa.com
 
 5. Check: edit a text at `https://<site>/editar`, then view the page source.
 
+## Background revalidation retries
+
+If a site does not answer the revalidation webhook, the panel retries in the background (30 s
+doubling up to 1 hour, 10 attempts).
+
+- **Railway / any `next start` server**: nothing to do. A worker in the panel process runs the due
+  retries every 30 seconds.
+- **Vercel (serverless)**: set `CRON_SECRET` (`openssl rand -base64 32`) on the panel and call
+  `https://<panel>/api/v1/cron/revalidations` every few minutes with
+  `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends that header itself (sub-daily schedules
+  need a paid plan); otherwise use any external scheduler, e.g. a GitHub Actions `schedule`.
+
 ## E-mail (password recovery)
 
 The panel sends "forgot password" e-mails through [Resend](https://resend.com):

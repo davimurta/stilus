@@ -11,7 +11,8 @@ export type SyncOutcome = SyncResult & {
 /**
  * Makes the site's texts match the keys found in its code.
  * - New keys are created with their default text.
- * - Existing keys get fresh metadata (default, description, page, kind) and become active again.
+ * - Existing keys get fresh metadata (default, description, page, kind, character limit) and
+ *   become active again.
  *   A value that was never edited follows the new default; an edited value is kept.
  * - Active keys missing from the code become `orphan` (kept, with history, out of the site map).
  */
@@ -54,6 +55,7 @@ export async function syncTexts(
           description: item.description ?? null,
           page: item.page ?? null,
           kind: item.kind ?? "line",
+          maxLength: item.maxLength ?? null,
         })),
       );
       result.created = toCreate.map((item) => item.key);
@@ -73,6 +75,8 @@ export async function syncTexts(
           description: item.description ?? text.description,
           page: item.page ?? text.page,
           kind: item.kind ?? text.kind,
+          // null clears the limit; absent (older CLIs) keeps it.
+          maxLength: item.maxLength === undefined ? text.maxLength : item.maxLength,
           status: "active",
         })
         .where(eq(texts.id, text.id));

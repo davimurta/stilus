@@ -43,7 +43,7 @@ describe("stilus scan", () => {
     const t = io();
     await run(["scan", project('const a = <Text k="home.a">Oi</Text>;'), "--json"], t.io);
     expect(JSON.parse(t.out.join("\n"))).toEqual({
-      keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line" }],
+      keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line", maxLength: null }],
     });
   });
 
@@ -77,7 +77,9 @@ describe("stilus sync", () => {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer stilus_sk_secret" },
         body: JSON.stringify({
-          keys: [{ key: "home.a", defaultValue: "Oi", page: "home", kind: "line" }],
+          keys: [
+            { key: "home.a", defaultValue: "Oi", page: "home", kind: "line", maxLength: null },
+          ],
         }),
       }),
     );

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { isValidTextKey, type SyncKey } from "@davimurta/stilus-shared";
+import { isValidTextKey, MAX_TEXT_LENGTH, type SyncKey } from "@davimurta/stilus-shared";
 import ts from "typescript";
 import { normalizeJsxText } from "./jsx-text.js";
 
@@ -15,6 +15,8 @@ export type FoundText = {
   defaultValue: string;
   description?: string;
   kind: "line" | "multiline";
+  /** Character limit declared with `maxLength`. */
+  maxLength?: number;
   location: Location;
 };
 
@@ -89,7 +91,7 @@ function scanSourceFile(
     node: ts.Node,
     key: string,
     defaultValue: string,
-    extra: { description?: string; multiline: boolean },
+    extra: { description?: string; multiline: boolean; maxLength?: number },
   ) {
     if (!isValidTextKey(key)) {
       error(node, `Invalid key "${key}". Use lowercase segments separated by dots.`);
@@ -101,6 +103,7 @@ function scanSourceFile(
       kind: extra.multiline ? "multiline" : "line",
       location: at(node),
       ...(extra.description !== undefined ? { description: extra.description } : {}),
+      ...(extra.maxLength !== undefined ? { maxLength: extra.maxLength } : {}),
     });
   }
 
@@ -110,6 +113,7 @@ function scanSourceFile(
     let keyNode: ts.Node = opening;
     let description: string | undefined;
     let multiline = false;
+    let maxLength: number | undefined;
     let hasKey = false;
 
     for (const attribute of opening.attributes.properties) {
@@ -126,6 +130,14 @@ function scanSourceFile(
         const value = staticString(attribute.initializer);
         if (value === null) error(attribute, "description must be a string literal.");
         else description = value;
+      } else if (name === "maxLength") {
+        const init = attribute.initializer;
+        const expression = init && ts.isJsxExpression(init) ? init.expression : undefined;
+        const limit =
+          expression && ts.isNumericLiteral(expression) ? Number(expression.text) : Number.NaN;
+        if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEXT_LENGTH) {
+          error(attribute, `maxLength must be a whole number from 1 to ${MAX_TEXT_LENGTH}.`);
+        } else maxLength = limit;
       } else if (name === "multiline") {
         const init = attribute.initializer;
         multiline =
@@ -156,11 +168,53 @@ function scanSourceFile(
         defaultValue += value;
       }
     }
-    addText(node, key, defaultValue, { description, multiline });
+    if (maxLength !== undefined && [...defaultValue].length > maxLength) {
+      return error(
+        opening,
+        `The default text of <Text k="${key}"> is longer than its maxLength (${maxLength}).`,
+      );
+    }
+    addText(node, key, defaultValue, { description, multiline, maxLength });
+  }
+
+  /** Third argument of t(): an object literal with literal description and maxLength. */
+  function tOptions(node: ts.Expression | undefined): {
+    description?: string;
+    maxLength?: number;
+  } | null {
+    if (!node) return {};
+    if (!ts.isObjectLiteralExpression(node)) {
+      error(node, "The options of t() must be an object literal.");
+      return null;
+    }
+    const options: { description?: string; maxLength?: number } = {};
+    for (const property of node.properties) {
+      const name = property.name?.getText(source);
+      const value = ts.isPropertyAssignment(property) ? property.initializer : undefined;
+      if (name === "description") {
+        const text = staticString(value);
+        if (text === null) {
+          error(property, "description must be a string literal.");
+          return null;
+        }
+        options.description = text;
+      } else if (name === "maxLength") {
+        const limit = value && ts.isNumericLiteral(value) ? Number(value.text) : Number.NaN;
+        if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEXT_LENGTH) {
+          error(property, `maxLength must be a whole number from 1 to ${MAX_TEXT_LENGTH}.`);
+          return null;
+        }
+        options.maxLength = limit;
+      } else {
+        error(property, `Unknown option of t(): ${name ?? "?"}.`);
+        return null;
+      }
+    }
+    return options;
   }
 
   function visitTCall(node: ts.CallExpression) {
-    const [keyArg, fallbackArg] = node.arguments;
+    const [keyArg, fallbackArg, optionsArg] = node.arguments;
     const key = staticString(keyArg);
     if (key === null) return error(node, "The first argument of t() must be a string literal key.");
     const fallback = constantString(fallbackArg);
@@ -170,7 +224,12 @@ function scanSourceFile(
         `The second argument of t("${key}") must be a string literal or a constant string (as const).`,
       );
     }
-    addText(node, key, fallback, { multiline: false });
+    const options = tOptions(optionsArg);
+    if (options === null) return;
+    if (options.maxLength !== undefined && [...fallback].length > options.maxLength) {
+      return error(node, `The default text of t("${key}") is longer than its maxLength.`);
+    }
+    addText(node, key, fallback, { multiline: false, ...options });
   }
 
   function visit(node: ts.Node) {
@@ -253,6 +312,8 @@ export function scanProject(directory: string): ScanResult & { keys: SyncKey[] }
     defaultValue: text.defaultValue,
     page: text.key.split(".")[0],
     kind: text.kind,
+    // Always sent, so removing maxLength from the code clears the limit on the panel.
+    maxLength: text.maxLength ?? null,
     ...(text.description !== undefined ? { description: text.description } : {}),
   }));
   return { ...merged, keys };

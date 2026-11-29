@@ -33,6 +33,8 @@ Only `Text` and `t` imported from `@davimurta/stilus-next` (aliases work):
 <Text as="p" multiline k="about.body">Texto com várias linhas</Text>
 <Text k="home.hero.title">{heroContent.title}</Text>   // heroContent is `as const`
 await t("home.meta.title", "Título padrão");
+await t("home.meta.description", "Descrição", { maxLength: 160, description: "Descrição da aba" });
+<Text k="home.hero.title" maxLength={80}>Bem-vindo</Text>
 ```
 
 - The source is parsed with the TypeScript compiler (AST), never with regex.
@@ -42,6 +44,8 @@ await t("home.meta.title", "Título padrão");
   else is an error with file and line, and `sync` sends nothing.
 - The default text of `<Text>` follows React's whitespace rule, so it matches what the site renders.
 - `multiline` marks texts that accept line breaks. The page is the first segment of the key.
+- `maxLength` (a whole number literal, 1 to 10 000) sets the character limit; the default text must
+  fit in it. `sync` always sends it, so removing it from the code removes the limit on the panel.
 - The same key with different default texts is a warning (the first one wins).
 
 ## Sync

@@ -157,6 +157,28 @@ describe("POST /api/v1/sites/{siteId}/sync", () => {
     expect((await rows(b.site.id))["home.title"]?.status).toBe("active");
   });
 
+  it("stores the character limit from the code, clears it with null, keeps it when absent", async () => {
+    const { site, apiKey } = await createSite();
+    const key = (maxLength?: number | null) => ({
+      key: "home.a",
+      defaultValue: "Oi",
+      ...(maxLength !== undefined ? { maxLength } : {}),
+    });
+
+    await sync(site.id, { keys: [key(120)] }, apiKey);
+    expect((await rows(site.id))["home.a"]?.maxLength).toBe(120);
+
+    await sync(site.id, { keys: [key(80)] }, apiKey);
+    expect((await rows(site.id))["home.a"]?.maxLength).toBe(80);
+
+    // An older CLI does not send maxLength: the limit stays.
+    await sync(site.id, { keys: [key()] }, apiKey);
+    expect((await rows(site.id))["home.a"]?.maxLength).toBe(80);
+
+    await sync(site.id, { keys: [key(null)] }, apiKey);
+    expect((await rows(site.id))["home.a"]?.maxLength).toBeNull();
+  });
+
   it("is idempotent", async () => {
     const { site, apiKey } = await createSite();
     const body = { keys: [{ key: "home.title", defaultValue: "Bem-vindo" }] };

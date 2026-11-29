@@ -21,14 +21,21 @@ describe("scanProject", () => {
   it("merges keys across files and derives the page from the first key segment", () => {
     const root = project({
       "app/page.tsx": `${imp}const a = <Text k="home.title">Início</Text>;`,
-      "app/sobre/page.tsx": `${imp}const a = <Text multiline k="about.body">Texto</Text>;`,
+      "app/sobre/page.tsx": `${imp}const a = <Text multiline maxLength={500} k="about.body">Texto</Text>;`,
       "components/header.tsx": `${imp}const a = <Text k="home.title">Início</Text>;`,
     });
     const result = scanProject(root);
     expect(result.warnings).toEqual([]);
+    // maxLength is always sent: null clears a limit that was removed from the code.
     expect(result.keys).toEqual([
-      { key: "home.title", defaultValue: "Início", page: "home", kind: "line" },
-      { key: "about.body", defaultValue: "Texto", page: "about", kind: "multiline" },
+      { key: "home.title", defaultValue: "Início", page: "home", kind: "line", maxLength: null },
+      {
+        key: "about.body",
+        defaultValue: "Texto",
+        page: "about",
+        kind: "multiline",
+        maxLength: 500,
+      },
     ]);
   });
 

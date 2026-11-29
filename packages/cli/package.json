@@ -1,6 +1,6 @@
 {
   "name": "@davimurta/stilus",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Stilus CLI: init, scan and sync the editable texts of a Next.js site.",
   "type": "module",

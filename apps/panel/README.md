@@ -4,7 +4,22 @@ Central Stilus service: REST API (`/api/v1`) and the admin panel. Postgres + Dri
 
 ## Administration (sites and users)
 
-Run against the database in `DATABASE_URL` (works in production; the seed does not):
+Platform admins manage sites and users from the panel, at `/admin` (link **Administração** in the
+header; everyone else gets a 404 there):
+
+- `/admin/sites`: every site with owner and member count; **Novo site** (name, domain, optional
+  revalidate URL, owner e-mail). The site settings (`STILUS_SITE_ID`, `STILUS_API_URL`,
+  `STILUS_SITE_KEY`, `STILUS_REVALIDATE_SECRET`) are shown once, ready to paste, with a copy button.
+- `/admin/sites/{id}`: settings, members (make admin/editor, remove access; the owner keeps access),
+  **Dar acesso** by e-mail, and **Gerar nova chave** (needs a confirmation; the new key is shown once
+  and the old one stops working at once).
+- `/admin/usuarios`: every user with site count; **Novo usuário** (the generated password is shown
+  once) and **Gerar nova senha** for another user (shown once; ends that user's sessions).
+- Every admin action is written to `activity_log` (`admin.*`), never with a secret.
+
+The first platform admin is promoted from the command line (`promote`, below).
+
+Commands run against the database in `DATABASE_URL` (work in production; the seed does not):
 
 ```bash
 pnpm --filter panel admin create-user --email ana@empresa.com --name "Ana"
@@ -15,12 +30,15 @@ pnpm --filter panel admin revoke --email bia@empresa.com --site <siteId>
 pnpm --filter panel admin set-password --email ana@empresa.com   # also ends her sessions
 pnpm --filter panel admin rotate-site-key --site <siteId>
 pnpm --filter panel admin list-sites
+pnpm --filter panel admin promote --email ana@empresa.com   # platform admin: /admin in the panel
+pnpm --filter panel admin demote --email ana@empresa.com
 ```
 
 - Passwords are generated (24 random characters) and printed once, unless `--password-stdin` is
   given. Minimum 12 characters.
 - `create-site` prints `STILUS_SITE_ID`, `STILUS_SITE_KEY` and `STILUS_REVALIDATE_SECRET` once:
-  only the hash of the key is stored. The owner becomes the site's admin.
+  only the hash of the key is stored. The owner becomes the site's admin and cannot be removed
+  from it.
 
 ## Panel
 

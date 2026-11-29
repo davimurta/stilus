@@ -1,6 +1,8 @@
 // Interface texts (pt-BR), kept out of JSX so they can be translated later.
 export const messages = {
   loginTitle: "Entrar para editar",
+  loginSubtitle: "Use sua conta do Stilus para editar os textos deste site.",
+  loginFooter: "Edição de textos com Stilus",
   email: "E-mail",
   password: "Senha",
   submit: "Entrar",

@@ -90,6 +90,13 @@ pnpm --filter panel admin grant --email editor@empresa.com --site <siteId> --rol
 
 Passwords and the site settings are printed once. Store them in a password manager.
 
+Then make yourself a platform admin, so the rest (sites, users, access, key rotation) is done in
+the panel at `/admin`:
+
+```bash
+pnpm --filter panel admin promote --email voce@empresa.com
+```
+
 ## Each site
 
 1. `pnpm add @davimurta/stilus-next`, `pnpm add -D @davimurta/stilus` and `pnpm exec stilus init` (route, `/editar`, `.env.example`).

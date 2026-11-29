@@ -13,9 +13,9 @@ work is split in phases so each one ships on its own, with tests, docs and a rel
 
 ## Phase 4: login design and admin in the panel
 
-- [ ] Designed login pages: the site's `/editar` (`LoginForm` from the SDK) and the panel's
+- [x] Designed login pages: the site's `/editar` (`LoginForm` from the SDK) and the panel's
       `/entrar`, with one visual identity.
-- [ ] Admin area in the panel for platform admins: create sites (keys shown once), rotate the
+- [x] Admin area in the panel for platform admins: create sites (keys shown once), rotate the
       site key, create users, grant and revoke access. The command line stays as a fallback.
 
 ## Phase 5: password recovery

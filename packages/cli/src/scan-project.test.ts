@@ -111,6 +111,76 @@ export const a = <Text k="home.a">${child}</Text>;`,
       expect(result.errors[0]?.message).toMatch(/constant string \(as const\)/);
     });
 
+    describe("lists", () => {
+      const listConstants = `export const about = {
+  paragraphs: ["Primeiro", "Segundo", "Terceiro"],
+  cards: [
+    { slug: "rapido", title: "Rápido", body: "Em um dia" },
+    { slug: "justo", title: "Justo", body: "Preço combinado" },
+  ],
+} as const;
+export const loose = ["a", "b"];
+`;
+      const scanList = (body: string) =>
+        scanProject(
+          project({
+            "constants.ts": listConstants,
+            "page.tsx": `import { Text } from "@davimurta/stilus-next";
+import { about, loose } from "./constants";
+${body}`,
+          }),
+        );
+
+      it("expands .map() over an as const list into one key per item", () => {
+        const result = scanList(`export const a = about.paragraphs.map((paragraph, i) => (
+  <Text key={paragraph} k={\`home.about.paragraph-\${i + 1}\`} maxLength={200}>{paragraph}</Text>
+));
+export const b = about.cards.map((card, index) => (
+  <div key={card.slug}>
+    <Text k={\`home.cards.\${card.slug}.title\`}>{card.title}</Text>
+    <Text multiline k={\`home.cards.\${index}.body\`}>Texto: {card.body}</Text>
+  </div>
+));`);
+        expect(result.errors).toEqual([]);
+        expect(
+          result.keys.map((key) => [key.key, key.defaultValue, key.kind, key.maxLength]),
+        ).toEqual([
+          ["home.about.paragraph-1", "Primeiro", "line", 200],
+          ["home.about.paragraph-2", "Segundo", "line", 200],
+          ["home.about.paragraph-3", "Terceiro", "line", 200],
+          ["home.cards.rapido.title", "Rápido", "line", null],
+          ["home.cards.justo.title", "Justo", "line", null],
+          ["home.cards.0.body", "Texto: Em um dia", "multiline", null],
+          ["home.cards.1.body", "Texto: Preço combinado", "multiline", null],
+        ]);
+      });
+
+      it("rejects a list that is not as const", () => {
+        const result = scanList(
+          "export const a = loose.map((item, i) => <Text k={`home.l.${i}`}>{item}</Text>);",
+        );
+        expect(result.errors[0]?.message).toMatch(/must be `as const`/);
+      });
+
+      it("rejects a key built from a value that can change", () => {
+        const result = scanList(`let other = "x";
+export const a = about.paragraphs.map((p, i) => <Text k={\`home.\${other}.\${i}\`}>{p}</Text>);`);
+        expect(result.errors[0]?.message).toMatch(/use only the index/);
+      });
+
+      it("rejects a template key outside .map()", () => {
+        const result = scanList("const i = 1;\nexport const a = <Text k={`home.a-${i}`}>x</Text>;");
+        expect(result.errors[0]?.message).toMatch(/inside \.map\(\) over an `as const` list/);
+      });
+
+      it("rejects an invalid expanded key", () => {
+        const result = scanList(
+          "export const a = about.cards.map((c) => <Text k={`home.${c.title}`}>{c.body}</Text>);",
+        );
+        expect(result.errors[0]?.message).toMatch(/Invalid key "home\.Rápido"/);
+      });
+    });
+
     it("still requires a literal key", () => {
       const root = project({
         "constants.ts": constants,

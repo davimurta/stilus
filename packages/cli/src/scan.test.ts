@@ -90,7 +90,7 @@ describe("scanSource: <Text>", () => {
 
     it("rejects a key that is not a string literal", () => {
       expect(message("const k = 'home.a'; const a = <Text k={k}>Oi</Text>;")).toEqual([
-        "The k prop of <Text> must be a string literal.",
+        "The k prop of <Text> must be a string literal, or a template literal inside .map() over an `as const` list.",
       ]);
       expect(message("const a = <Text k={`home.${x}`}>Oi</Text>;")).toHaveLength(1);
     });

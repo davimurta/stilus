@@ -51,7 +51,9 @@ describe("stilus scan", () => {
     const t = io();
     const code = await run(["scan", project("const a = <Text k={key}>Oi</Text>;")], t.io);
     expect(code).toBe(1);
-    expect(t.err[0]).toBe("error    page.tsx:2  The k prop of <Text> must be a string literal.");
+    expect(t.err[0]).toBe(
+      "error    page.tsx:2  The k prop of <Text> must be a string literal, or a template literal inside .map() over an `as const` list.",
+    );
   });
 
   it("prints usage for an unknown command", async () => {

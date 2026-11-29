@@ -44,6 +44,27 @@ await t("home.meta.description", "Descrição", { maxLength: 160, description: "
   tsconfig `paths`), so sites that keep their copy in constant files work as they are. Anything
   else is an error with file and line, and `sync` sends nothing.
 - The default text of `<Text>` follows React's whitespace rule, so it matches what the site renders.
+- **Lists**: inside `.map()` over an `as const` list, the key may be a template literal built from
+  the index (`i`, `i + 1`), the item or one of its properties. The CLI creates one key per item,
+  with that item's default text:
+
+  ```tsx
+  const features = [
+    { slug: "rapido", title: "Atendimento rápido" },
+    { slug: "garantia", title: "Garantia de 90 dias" },
+  ] as const;
+
+  features.map((feature) => (
+    <Text key={feature.slug} k={`home.features.${feature.slug}.title`}>
+      {feature.title}
+    </Text>
+  ));
+  // home.features.rapido.title, home.features.garantia.title
+  ```
+
+  Prefer a stable property (a slug) over the index: reordering the list then keeps each edit with
+  its item. Adding an item creates its key on the next `sync`; removing one makes it orphan.
+
 - `multiline` marks texts that accept line breaks. The page is the first segment of the key.
 - `maxLength` (a whole number literal, 1 to 10 000) sets the character limit; the default text must
   fit in it. `sync` always sends it, so removing it from the code removes the limit on the panel.

@@ -14,6 +14,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const features = [
+  {
+    slug: "same-day",
+    title: "Atendimento no mesmo dia",
+    body: "Chamados abertos até as 14h são atendidos no mesmo dia útil.",
+  },
+  {
+    slug: "warranty",
+    title: "Garantia de 90 dias",
+    body: "Todo serviço tem garantia por escrito, sem letras miúdas.",
+  },
+  { slug: "free-quote", title: "Orçamento sem custo", body: "Você só paga se aprovar o serviço." },
+] as const;
+
 export default function HomePage() {
   return (
     <>
@@ -29,31 +43,18 @@ export default function HomePage() {
         </Text>
       </section>
 
+      {/* A list: the CLI turns each item into its own keys (home.features.<slug>.title/body). */}
       <ul className="features">
-        <li>
-          <Text as="h2" k="home.features.same-day.title" maxLength={160}>
-            Atendimento no mesmo dia
-          </Text>
-          <Text as="p" multiline k="home.features.same-day.body" maxLength={1000}>
-            Chamados abertos até as 14h são atendidos no mesmo dia útil.
-          </Text>
-        </li>
-        <li>
-          <Text as="h2" k="home.features.warranty.title" maxLength={160}>
-            Garantia de 90 dias
-          </Text>
-          <Text as="p" multiline k="home.features.warranty.body" maxLength={1000}>
-            Todo serviço tem garantia por escrito, sem letras miúdas.
-          </Text>
-        </li>
-        <li>
-          <Text as="h2" k="home.features.free-quote.title" maxLength={160}>
-            Orçamento sem custo
-          </Text>
-          <Text as="p" multiline k="home.features.free-quote.body" maxLength={1000}>
-            Você só paga se aprovar o serviço.
-          </Text>
-        </li>
+        {features.map((feature) => (
+          <li key={feature.slug}>
+            <Text as="h2" k={`home.features.${feature.slug}.title`} maxLength={160}>
+              {feature.title}
+            </Text>
+            <Text as="p" multiline k={`home.features.${feature.slug}.body`} maxLength={1000}>
+              {feature.body}
+            </Text>
+          </li>
+        ))}
       </ul>
     </>
   );

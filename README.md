@@ -177,6 +177,19 @@ import { Text as StilusText } from "@davimurta/stilus-next";
 </Text>;
 ```
 
+**Lists** rendered with `.map()` over an `as const` list get one key per item:
+
+```tsx
+{
+  aboutContent.paragraphs.map((paragraph, i) => (
+    <Text key={paragraph} k={`home.about.paragraph-${i + 1}`}>
+      {paragraph}
+    </Text>
+  ));
+}
+// home.about.paragraph-1, home.about.paragraph-2, …
+```
+
 Rules:
 
 - Keys are lowercase segments separated by dots: `home.hero.title`, `about.team.member-1`. The first

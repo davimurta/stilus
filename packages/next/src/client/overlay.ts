@@ -2,9 +2,12 @@
 // Plain DOM on purpose: it edits server-rendered elements without touching React state, and the
 // page reloads after every save so React never sees a DOM it did not render.
 import {
+  characterCount,
   clearEditState,
+  describeLength,
   isEditingEnabled,
   normalizeEditedText,
+  parseMaxLength,
   popUndo,
   pushUndo,
   readUndoStack,
@@ -33,6 +36,9 @@ const STYLES = `
 [${OVERLAY_ATTRIBUTE}="bar"] button[aria-pressed="true"] { background: #2f7d5b; }
 [${OVERLAY_ATTRIBUTE}="bar"] [role="status"] { min-width: 12em; }
 [${OVERLAY_ATTRIBUTE}="bar"] [data-tone="error"] { color: #ff9f9f; }
+[${OVERLAY_ATTRIBUTE}="counter"] { font-variant-numeric: tabular-nums; color: #c7c7cc; white-space: nowrap; }
+[${OVERLAY_ATTRIBUTE}="counter"][data-over] { color: #ff9f9f; font-weight: 600; }
+[${OVERLAY_ATTRIBUTE}="counter"]:empty { display: none; }
 html[data-stilus-editing] ${KEY_SELECTOR}:hover { outline: 2px dashed #2f7d5b; outline-offset: 2px; cursor: text; }
 ${KEY_SELECTOR}[data-stilus-active] { outline: 2px solid #2f7d5b; outline-offset: 2px; }
 `;
@@ -58,6 +64,8 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
     key: string;
     original: string;
     originalNodes: Node[];
+    multiline: boolean;
+    maxLength: number | null;
   } | null = null;
   let busy = false;
 
@@ -75,9 +83,13 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
   const status = document.createElement("span");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
+  // Live character count of the text being edited (only for texts with a limit).
+  const counter = document.createElement("span");
+  counter.setAttribute(OVERLAY_ATTRIBUTE, "counter");
+  counter.setAttribute("aria-live", "polite");
   const undoButton = button(messages.undo, () => void undoLast());
   const logoutButton = button(messages.logout, () => void logout());
-  bar.append(toggle, status, undoButton, logoutButton);
+  bar.append(toggle, status, counter, undoButton, logoutButton);
   document.body.append(bar);
 
   function button(label: string, onClick: () => void): HTMLButtonElement {
@@ -91,6 +103,15 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
   function setStatus(text: string, tone: "info" | "error" = "info") {
     status.textContent = text;
     status.dataset.tone = tone;
+  }
+
+  function updateCounter() {
+    const length = active
+      ? describeLength(normalizeEditedText(active.element.innerText), active.maxLength)
+      : null;
+    counter.textContent = length?.label ?? "";
+    if (length?.over) counter.setAttribute("data-over", "");
+    else counter.removeAttribute("data-over");
   }
 
   function refreshControls() {
@@ -140,6 +161,8 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
       original: normalizeEditedText(element.innerText),
       // Restored on cancel, so line breaks (<br>) of multiline texts come back too.
       originalNodes: Array.from(element.childNodes, (node) => node.cloneNode(true)),
+      multiline: element.hasAttribute("data-stilus-multiline"),
+      maxLength: parseMaxLength(element.getAttribute("data-stilus-max")),
     };
     element.setAttribute("data-stilus-active", "");
     try {
@@ -154,7 +177,8 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
-    setStatus(messages.editing);
+    setStatus(active.multiline ? messages.editingMultiline : messages.editing);
+    updateCounter();
   }
 
   function finish() {
@@ -162,6 +186,7 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
     active.element.removeAttribute("contenteditable");
     active.element.removeAttribute("data-stilus-active");
     active = null;
+    updateCounter();
   }
 
   function cancel() {
@@ -173,11 +198,16 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
 
   async function save() {
     if (!active || busy) return;
-    const { element, key, original } = active;
+    const { element, key, original, maxLength } = active;
     const value = normalizeEditedText(element.innerText);
     if (value === original) {
       finish();
       setStatus(messages.idle);
+      return;
+    }
+    // Checked here too so the editor sees it at once; the API enforces it anyway.
+    if (maxLength !== null && characterCount(value) > maxLength) {
+      setStatus(messages.overLimit(maxLength), "error");
       return;
     }
 
@@ -271,9 +301,10 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
       if (event.key === "Escape") {
         event.preventDefault();
         cancel();
-      } else if (event.key === "Enter" && !event.shiftKey) {
+      } else if (event.key === "Enter" && (!event.shiftKey || !active.multiline)) {
+        // Shift+Enter adds a line break only where the text accepts it.
         event.preventDefault();
-        void save();
+        if (!event.shiftKey) void save();
       }
     },
     true,
@@ -293,13 +324,24 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
     (event) => {
       if (!active || event.target !== active.element) return;
       event.preventDefault();
-      const text = event.clipboardData?.getData("text/plain") ?? "";
+      const pasted = event.clipboardData?.getData("text/plain") ?? "";
+      // A single-line text gets the pasted lines joined with spaces.
+      const text = active.multiline ? pasted : pasted.replace(/\s*\r?\n\s*/g, " ");
       const selection = window.getSelection();
       if (!selection?.rangeCount) return;
       const range = selection.getRangeAt(0);
       range.deleteContents();
       range.insertNode(document.createTextNode(text));
       range.collapse(false);
+      updateCounter();
+    },
+    true,
+  );
+
+  document.addEventListener(
+    "input",
+    (event) => {
+      if (active && event.target === active.element) updateCounter();
     },
     true,
   );

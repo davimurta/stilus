@@ -28,7 +28,7 @@ work is split in phases so each one ships on its own, with tests, docs and a rel
 - [ ] Texts inside Client Components: a client component that receives the value and key from a
       Server Component and is clickable in edit mode.
 - [ ] Lists: keys for items rendered with `.map()` without writing one element per item.
-- [ ] Live character counter while editing (the limit comes with the text map).
+- [x] Live character counter while editing (the limit is declared in the code with `maxLength`).
 
 ## Phase 7: reliable revalidation
 

@@ -74,6 +74,9 @@ export async function generateMetadata() {
 ```
 
 - `children` is the default text and must be a plain string.
+- `maxLength={160}` sets a character limit: the CLI syncs it, the API enforces it, and the editor
+  shows a live counter ("12 de 160 caracteres") and refuses to save above it. `t()` takes it as a
+  third argument: `t("home.meta.title", "Início", { maxLength: 60, description: "Título da aba" })`.
 - Line breaks in a stored value render as `<br>`. Mark such texts with `multiline` so the CLI
   registers them as multiline (single-line texts reject line breaks).
 - Values are always rendered as plain text (React escapes them). `dangerouslySetInnerHTML` is
@@ -114,8 +117,11 @@ export async function generateMetadata() {
 - Fixed toolbar: editing on/off, status (salvando, salvo, erro, atualização pendente), undo, sair.
 - With editing on, editable texts are outlined on hover. A click edits the text in place (plain
   text, `contentEditable="plaintext-only"`); on links and buttons it edits instead of navigating.
-  Enter or leaving the field saves, Shift+Enter adds a line break, Esc cancels. Pasted content is
-  inserted as plain text.
+  Enter or leaving the field saves, Shift+Enter adds a line break (only in `multiline` texts), Esc
+  cancels. Pasted content is inserted as plain text (lines joined with spaces in single-line
+  texts).
+- Texts with `maxLength` show a live character counter in the toolbar; above the limit it turns red
+  and saving is refused before any request.
 - After a save or undo the page reloads, so React never works on a DOM it did not render; the
   status message is shown again after the reload.
 - Undo walks back the texts saved in this browser tab, one step per click.

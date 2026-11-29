@@ -154,12 +154,12 @@ import { Text, t } from "@davimurta/stilus-next";
 <Text as="h1" k="home.hero.title">Welcome</Text>
 <Text as={Link} href="/contato" className="button" k="home.hero.cta">Contact us</Text>
 
-// Texts that accept line breaks
-<Text as="p" multiline k="about.body">First line</Text>
+// Texts that accept line breaks, and a character limit (live counter in the editor)
+<Text as="p" multiline maxLength={500} k="about.body">First line</Text>
 
 // Outside JSX: metadata, alt, placeholder
 export async function generateMetadata() {
-  return { title: await t("home.meta.title", "Default title") };
+  return { title: await t("home.meta.title", "Default title", { maxLength: 60 }) };
 }
 ```
 

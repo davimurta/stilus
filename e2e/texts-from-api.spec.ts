@@ -24,7 +24,8 @@ test("each page reads its own texts from the API", async ({ request }) => {
 
 test("editable texts are marked with their key", async ({ request }) => {
   const html = await (await request.get(`${SITE_URL}/`)).text();
-  expect(html).toContain('<h1 data-stilus-key="home.hero.title">');
+  // Followed by the editor attributes (limit), so only the start of the tag is fixed.
+  expect(html).toMatch(/<h1 data-stilus-key="home\.hero\.title"[^>]*>/);
   expect(html).toMatch(/<a[^>]*data-stilus-key="home\.hero\.cta"[^>]*>Peça um orçamento<\/a>/);
 });
 

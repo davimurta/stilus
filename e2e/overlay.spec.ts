@@ -151,6 +151,40 @@ test("Esc cancels the edit without saving", async ({ page, context }) => {
   expect(saves).toBe(0);
 });
 
+test("the toolbar counts characters live and blocks a text above the limit", async ({
+  page,
+  context,
+}) => {
+  await loginInBrowser(context);
+  let saves = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/stilus/save")) saves += 1;
+  });
+  await page.goto(`${SITE_URL}/contato`);
+  const counter = toolbar(page).locator('[data-stilus-overlay="counter"]');
+
+  await hours(page).click();
+  await expect(counter).toHaveText(`${[...HOURS_ORIGINAL].length} de 160 caracteres`);
+  await page.keyboard.type("abc");
+  await expect(counter).toHaveText("3 de 160 caracteres");
+
+  // Single-line text: Shift+Enter adds no line break.
+  await page.keyboard.press("Shift+Enter");
+  await expect(counter).toHaveText("3 de 160 caracteres");
+  await expect(hours(page)).toHaveText("abc");
+
+  await page.keyboard.type("x".repeat(158));
+  await expect(counter).toHaveText("161 de 160 caracteres");
+  await expect(counter).toHaveAttribute("data-over", "");
+  await page.keyboard.press("Enter");
+  await expect(statusText(page)).toHaveText("O texto pode ter no máximo 160 caracteres.");
+  expect(saves).toBe(0);
+
+  await page.keyboard.press("Escape");
+  await expect(hours(page)).toHaveText(HOURS_ORIGINAL);
+  await expect(counter).toHaveText("");
+});
+
 test("a text above the limit shows the limit and stays in edit mode", async ({ page, context }) => {
   await loginInBrowser(context);
   await page.goto(`${SITE_URL}/contato`);
@@ -202,7 +236,7 @@ test("Shift+Enter adds a line break to a multiline text, rendered as <br>", asyn
 
   await expect(body.locator("br")).toHaveCount(1);
   expect(await rawHtml(page, "/sobre")).toContain(
-    'data-stilus-key="about.process.body">Primeira linha<br/>Segunda linha</p>',
+    'data-stilus-key="about.process.body" data-stilus-multiline="" data-stilus-max="1000">Primeira linha<br/>Segunda linha</p>',
   );
 
   // Esc restores the line break too.

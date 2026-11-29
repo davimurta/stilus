@@ -97,6 +97,28 @@ describe("Text", () => {
   });
 });
 
+describe("editor attributes", () => {
+  it("marks multiline texts and the character limit for the editor", async () => {
+    stubApi({});
+    const element = (await Text({
+      as: "p",
+      k: "about.body",
+      multiline: true,
+      maxLength: 500,
+      children: "Padrão",
+    })) as Rendered;
+    expect(renderToStaticMarkup(element)).toBe(
+      '<p data-stilus-key="about.body" data-stilus-multiline="" data-stilus-max="500">Padrão</p>',
+    );
+  });
+
+  it("adds nothing for a plain single-line text", async () => {
+    stubApi({});
+    const element = (await Text({ k: "home.a", children: "Padrão" })) as Rendered;
+    expect(renderToStaticMarkup(element)).toBe('<span data-stilus-key="home.a">Padrão</span>');
+  });
+});
+
 describe("multiline texts", () => {
   it("renders line breaks as <br> and keeps every line escaped", async () => {
     stubApi({ "about.body": "Linha 1\n<b>Linha 2</b>" });

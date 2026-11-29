@@ -4,7 +4,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container">
-        <Text as="p" k="layout.footer.note">
+        <Text as="p" k="layout.footer.note" maxLength={160}>
           Oficina Exemplo. Site de demonstração do Stilus.
         </Text>
       </div>

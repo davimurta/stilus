@@ -18,10 +18,23 @@ export const getTextMap = cache(async (): Promise<TextMap | null> => {
   return fetchTextMap(config);
 });
 
+/** Read by the CLI and sent on sync; not used at runtime. */
+export type TextOptions = {
+  /** Shown to editors on the panel. */
+  description?: string;
+  /** Character limit, enforced by the API. */
+  maxLength?: number;
+};
+
 /**
  * Text for places outside JSX (metadata, alt, placeholder).
  * `fallback` is the default text, used when the API has no value or is unavailable.
  */
-export async function t(key: string, fallback: string): Promise<string> {
+export async function t(
+  key: string,
+  fallback: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- read by the CLI only
+  options?: TextOptions,
+): Promise<string> {
   return resolveText(await getTextMap(), key, fallback);
 }

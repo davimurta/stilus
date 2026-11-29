@@ -16,8 +16,10 @@ type TextOwnProps<T extends ElementType> = {
   as?: T;
   /** Shown to editors; read by the CLI. Not rendered. */
   description?: string;
-  /** Allows line breaks (rendered as <br>). Read by the CLI. Not rendered. */
+  /** Allows line breaks (rendered as <br>). Read by the CLI; tells the editor to accept them. */
   multiline?: boolean;
+  /** Character limit. Read by the CLI (enforced by the API) and shown live in the editor. */
+  maxLength?: number;
 };
 
 export type TextProps<T extends ElementType = "span"> = TextOwnProps<T> &
@@ -44,10 +46,26 @@ export async function Text<T extends ElementType = "span">({
   // Removed so they never reach the DOM.
   description,
   multiline,
+  maxLength,
   ...rest
 }: TextProps<T>) {
   const value = await t(k, children);
   // Also stripped at runtime: the value must never be interpreted as HTML.
   const { dangerouslySetInnerHTML, ...safeProps } = rest as Record<string, unknown>;
-  return createElement(as ?? "span", { ...safeProps, "data-stilus-key": k }, withLineBreaks(value));
+  return createElement(
+    as ?? "span",
+    { ...safeProps, ...editorAttributes(k, { multiline, maxLength }) },
+    withLineBreaks(value),
+  );
+}
+
+/** Attributes the editor overlay reads: the key, whether line breaks are allowed, the limit. */
+export function editorAttributes(
+  key: string,
+  options: { multiline?: boolean | undefined; maxLength?: number | undefined } = {},
+): Record<string, string> {
+  const attributes: Record<string, string> = { "data-stilus-key": key };
+  if (options.multiline) attributes["data-stilus-multiline"] = "";
+  if (options.maxLength !== undefined) attributes["data-stilus-max"] = String(options.maxLength);
+  return attributes;
 }

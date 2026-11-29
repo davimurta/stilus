@@ -18,6 +18,8 @@ export const messages = {
   idle: "Clique em um texto destacado para editar.",
   idleOff: "Ligue a edição para alterar os textos.",
   editing: "Enter salva, Esc cancela.",
+  editingMultiline: "Enter salva, Shift+Enter quebra a linha, Esc cancela.",
+  overLimit: (max: number) => `O texto pode ter no máximo ${max} caracteres.`,
   saving: "Salvando…",
   saved: "Salvo.",
   savedPending: "Salvo. Atualização do site pendente.",

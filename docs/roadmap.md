@@ -6,9 +6,9 @@ work is split in phases so each one ships on its own, with tests, docs and a rel
 ## Phase 3: release and documentation
 
 - [x] Release 0.1.1 (CLI reads default texts from `as const` constants).
-- [ ] Complete README on GitHub: what Stilus is, how it works, quick start for a site, panel,
-      CLI, SDK, deploy, development, security, FAQ.
-- [ ] Publish to npm from GitHub Actions when a `v*` tag is pushed (npm trusted publishing, with
+- [x] Complete README on GitHub: what Stilus is, how it works, quick start for a site, panel,
+      CLI, SDK, configuration, deploy, security, development.
+- [x] Publish to npm from GitHub Actions when a `v*` tag is pushed (npm trusted publishing, with
       provenance), so releases no longer need a personal token.
 
 ## Phase 4: login design and admin in the panel

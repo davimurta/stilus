@@ -51,6 +51,7 @@ export default defineConfig({
       name: "site",
       command:
         `tsx e2e/support/wait-for.ts ${PANEL_URL} && ` +
+        `tsx e2e/support/clear-fetch-cache.ts .next-e2e && ` +
         `pnpm --filter example-site exec next build && ` +
         `pnpm --filter example-site exec next start --port ${SITE_PORT}`,
       url: SITE_URL,
@@ -61,6 +62,7 @@ export default defineConfig({
     {
       name: "site-offline",
       command:
+        `tsx e2e/support/clear-fetch-cache.ts .next-e2e-offline && ` +
         `pnpm --filter example-site exec next build && ` +
         `pnpm --filter example-site exec next start --port ${OFFLINE_SITE_PORT}`,
       url: `http://localhost:${OFFLINE_SITE_PORT}`,

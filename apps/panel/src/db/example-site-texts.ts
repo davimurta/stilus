@@ -128,4 +128,11 @@ export const exampleSiteTexts: SeedText[] = [
     "Conte o que precisa",
   ),
   line("contact.form.submit", "contact", "Formulário: botão", "Enviar mensagem"),
+  line("contact.faq.question", "contact", "Pergunta frequente", "Vocês atendem aos sábados?"),
+  multiline(
+    "contact.faq.answer",
+    "contact",
+    "Resposta da pergunta frequente",
+    "Sim, das 8h às 12h, com hora marcada.",
+  ),
 ];

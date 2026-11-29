@@ -183,7 +183,10 @@ Rules:
   segment is the page shown on the panel.
 - `k` and `description` must be string literals. The default text must be plain text or a constant
   whose type is one string. Anything else is an error with file and line, and `sync` sends nothing.
-- `<Text>` is a Server Component. Client Components receive texts as props from a Server Component.
+- `<Text>` is a Server Component. For Client Components, get the text on the server with
+  `await editableText("home.faq.q1", "Default", { maxLength: 120 })` and render it on the client
+  with `<EditableText text={question} />` (from `@davimurta/stilus-next/client`): it stays
+  clickable in edit mode.
 - Values are rendered as plain text (React escapes them); line breaks become `<br>`.
 
 ## Editing

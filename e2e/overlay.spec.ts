@@ -252,6 +252,35 @@ test("Shift+Enter adds a line break to a multiline text, rendered as <br>", asyn
   await expect(body.locator("br")).toHaveCount(0);
 });
 
+test("a text rendered by a Client Component is server-rendered and editable", async ({
+  page,
+  context,
+}) => {
+  const question = () => page.locator('[data-stilus-key="contact.faq.question"]');
+  expect(await rawHtml(page, "/contato")).toContain(
+    'data-stilus-key="contact.faq.question" data-stilus-max="160">Vocês atendem aos sábados?</h2>',
+  );
+
+  await loginInBrowser(context);
+  await page.goto(`${SITE_URL}/contato`);
+  // The component still works: its own button is not an editable text.
+  await page.getByRole("button", { name: "Ocultar resposta" }).click();
+  await expect(page.locator('[data-stilus-key="contact.faq.answer"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Mostrar resposta" }).click();
+
+  await question().click();
+  await page.keyboard.type("Abrem no sábado?");
+  await afterCall(page, "save", () => page.keyboard.press("Enter"));
+  await expectReloadedWith(page, "Salvo.");
+  await expect(question()).toHaveText("Abrem no sábado?");
+
+  await afterCall(page, "undo", () =>
+    toolbar(page).getByRole("button", { name: "Desfazer" }).click(),
+  );
+  await expectReloadedWith(page, "Desfeito.");
+  await expect(question()).toHaveText("Vocês atendem aos sábados?");
+});
+
 test("in edit mode a link is edited instead of followed; with editing off it navigates", async ({
   page,
   context,

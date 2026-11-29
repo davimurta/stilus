@@ -26,7 +26,8 @@ The generated files are the same the example site is built and tested with.
 
 ## What it finds
 
-Only `Text` and `t` imported from `@davimurta/stilus-next` (aliases work):
+Only `Text`, `t` and `editableText` imported from `@davimurta/stilus-next` (aliases work).
+`editableText()` takes the same arguments as `t()`, plus `multiline: true` in the options:
 
 ```tsx
 <Text as="h1" k="home.hero.title" description="Título principal">Bem-vindo</Text>

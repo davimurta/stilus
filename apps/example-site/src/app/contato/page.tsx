@@ -1,5 +1,6 @@
-import { Text, t } from "@davimurta/stilus-next";
+import { Text, editableText, t } from "@davimurta/stilus-next";
 import type { Metadata } from "next";
+import { FaqItem } from "@/components/faq-item";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -13,9 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const [namePlaceholder, messagePlaceholder] = await Promise.all([
+  const [namePlaceholder, messagePlaceholder, faqQuestion, faqAnswer] = await Promise.all([
     t("contact.form.name-placeholder", "Seu nome", { maxLength: 160 }),
     t("contact.form.message-placeholder", "Conte o que precisa", { maxLength: 160 }),
+    editableText("contact.faq.question", "Vocês atendem aos sábados?", { maxLength: 160 }),
+    editableText("contact.faq.answer", "Sim, das 8h às 12h, com hora marcada.", {
+      multiline: true,
+      maxLength: 1000,
+    }),
   ]);
 
   return (
@@ -53,6 +59,8 @@ export default async function ContactPage() {
           Enviar mensagem
         </Text>
       </form>
+
+      <FaqItem question={faqQuestion} answer={faqAnswer} />
     </>
   );
 }

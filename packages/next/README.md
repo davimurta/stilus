@@ -81,7 +81,24 @@ export async function generateMetadata() {
   registers them as multiline (single-line texts reject line breaks).
 - Values are always rendered as plain text (React escapes them). `dangerouslySetInnerHTML` is
   never forwarded.
-- Client Components receive texts as props from a Server Component.
+- Client Components receive texts as props from a Server Component. To keep them editable, use
+  `editableText()` on the server and `<EditableText>` on the client:
+
+  ```tsx
+  // page.tsx (Server Component)
+  import { editableText } from "@davimurta/stilus-next";
+  const question = await editableText("home.faq.q1", "Atendem sábado?", { maxLength: 120 });
+  return <FaqItem question={question} />;
+
+  // faq-item.tsx ("use client")
+  import { EditableText } from "@davimurta/stilus-next/client";
+  <EditableText as="h3" text={question} />;
+  ```
+
+  `editableText(key, default, { description?, maxLength?, multiline? })` returns a serializable
+  `{ k, value, … }`; `EditableText` renders it like `<Text>` (plain text, `<br>` for line breaks,
+  other props forwarded) and the editor can click it. The CLI reads the key from the
+  `editableText()` call.
 
 ## How texts are fetched
 

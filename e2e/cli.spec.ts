@@ -23,7 +23,7 @@ test("stilus sync sends the example site keys to the central API", () => {
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
   // The e2e seed already has every key of the example site: nothing new, nothing orphaned.
-  expect(result.stdout).toContain("Synced 35 text(s): 0 created, 0 orphaned, 35 unchanged.");
+  expect(result.stdout).toContain("Synced 37 text(s): 0 created, 0 orphaned, 37 unchanged.");
 });
 
 test("stilus sync is refused with a wrong site API key", () => {

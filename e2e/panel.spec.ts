@@ -39,7 +39,7 @@ test("an admin sees the site and searches and filters its texts", async ({ page 
   await expect(page).toHaveURL(`${PANEL_URL}/sites`);
   await page.getByRole("link", { name: "Site de exemplo" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Textos de Site de exemplo");
-  expect((await rowKeys(page)).length).toBe(35);
+  expect((await rowKeys(page)).length).toBe(37);
 
   const search = page.getByRole("search");
   await search.getByLabel("Buscar").fill("orçamento");

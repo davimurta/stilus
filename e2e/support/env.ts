@@ -1,3 +1,6 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 // Shared settings of the e2e stack (see playwright.config.ts).
 export const PANEL_PORT = 3200;
 export const SITE_PORT = 3100;
@@ -6,6 +9,9 @@ export const OFFLINE_SITE_PORT = 3101;
 export const DEAD_API_PORT = 3999;
 
 export const PANEL_URL = `http://localhost:${PANEL_PORT}`;
+
+/** Without RESEND_API_KEY, the e2e panel writes its e-mails here (one JSON per line). */
+export const EMAIL_OUTBOX = join(tmpdir(), "stilus-e2e-outbox.jsonl");
 export const SITE_URL = `http://localhost:${SITE_PORT}`;
 export const OFFLINE_SITE_URL = `http://localhost:${OFFLINE_SITE_PORT}`;
 

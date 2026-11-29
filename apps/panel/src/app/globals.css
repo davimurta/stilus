@@ -448,3 +448,9 @@ code {
   font-size: 0.85em;
   overflow-wrap: anywhere;
 }
+
+.auth-links {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}

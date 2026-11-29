@@ -6,11 +6,12 @@ import { messages } from "@/lib/messages";
 
 export const metadata: Metadata = { title: messages.login.title };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/entrar">) {
   if (await getPanelUser()) redirect("/sites");
+  const { senha } = await searchParams;
   return (
     <main className="auth">
-      <LoginForm />
+      <LoginForm notice={senha === "redefinida" ? messages.login.passwordReset : null} />
     </main>
   );
 }

@@ -23,8 +23,18 @@ Stilus needs ISR and route handlers.
    | `BETTER_AUTH_URL`    | The panel's public URL (Railway domain or yours) |
 
 4. Generate a domain, open `https://<panel>/entrar`, then create the first user and site
-   (section "First user and site" below), using the Postgres **public** connection string
-   from your machine.
+   (section "First user and site" below). Railway's Postgres has no public address by default,
+   so run the admin commands inside the panel service with `railway ssh`:
+
+   ```bash
+   railway ssh keys add                 # once: register your SSH public key
+   ssh-keyscan -t ed25519,rsa ssh.railway.com >> ~/.ssh/known_hosts   # once, if ssh asks
+   railway ssh --service panel -- pnpm --filter panel admin create-user \
+     --email voce@empresa.com --name "Seu nome"
+   ```
+
+   To keep printed secrets off the screen, redirect the output of `create-site` to a file
+   (e.g. `| grep '^STILUS_' > .env.local` in the site's folder).
 
 ### Sites on Railway
 
@@ -106,12 +116,28 @@ Passwords and the site settings are printed once. Store them in a password manag
 
 ## Publishing the packages
 
-`@davimurta/stilus-next`, `@davimurta/stilus` (CLI) and `@davimurta/stilus-shared` are published
-to npm under the `@davimurta` scope:
+`@davimurta/stilus-next`, `@davimurta/stilus` (CLI) and `@davimurta/stilus-shared` share one
+version and are published by the **Release** workflow (`.github/workflows/release.yml`) when a
+`v*` tag is pushed. It uses npm trusted publishing: no npm token is stored anywhere, and each
+version gets a provenance statement linking it to the commit that built it.
 
-```bash
-npm login
-pnpm -r --filter "./packages/*" publish --access public
-```
+### One-time setup on npmjs.com
 
-`pnpm publish` replaces `workspace:*` with real versions. Bump the versions first.
+For each of the three packages: **Settings → Trusted publishing → GitHub Actions**, with
+organization or user `davimurta`, repository `stilus`, workflow filename `release.yml`
+(environment empty). Then, under **Publishing access**, choose "Require two-factor
+authentication and disallow tokens" so only the workflow can publish.
+
+### Releasing a version
+
+1. On `develop`: bump `version` in the three `packages/*/package.json` to the same number and add
+   an entry to `CHANGELOG.md`. Commit as `chore(release): x.y.z`.
+2. Merge into `main`, then tag that commit and push the tag:
+
+   ```bash
+   git tag -a vx.y.z -m "vx.y.z" && git push origin vx.y.z
+   ```
+
+3. The workflow checks that the tag matches the versions, runs lint, typecheck, unit tests and
+   the build, packs (replacing `workspace:*` with real versions) and publishes `shared`, then the
+   CLI, then the SDK. A version already on npm is skipped, so a failed run can be re-run.

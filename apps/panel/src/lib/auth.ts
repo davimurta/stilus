@@ -5,8 +5,11 @@ import { bearer } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "../db/client";
-import { accounts, sessions, users, verifications } from "../db/schema";
+import { activityLog, accounts, sessions, users, verifications } from "../db/schema";
+import { MIN_PASSWORD_LENGTH } from "./admin";
+import { sendEmail } from "./email";
 import { hashPassword, verifyPassword } from "./passwords";
+import { RESET_TOKEN_TTL_SECONDS, resetPasswordEmail, resetPasswordUrl } from "./password-reset";
 
 const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -28,6 +31,30 @@ function createAuth() {
       // Accounts are created by an admin (seed now, panel later). No public sign-up.
       disableSignUp: true,
       password: { hash: hashPassword, verify: verifyPassword },
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: 256,
+      // Forgot password: a one-time link to the panel's /redefinir-senha, valid for 1 hour.
+      resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        const panelUrl = env.BETTER_AUTH_URL;
+        if (!panelUrl) {
+          console.error("[stilus] password reset e-mail not sent: BETTER_AUTH_URL is not set.");
+          return;
+        }
+        await sendEmail(
+          resetPasswordEmail({
+            to: user.email,
+            name: user.name,
+            url: resetPasswordUrl(panelUrl, token),
+          }),
+        );
+      },
+      onPasswordReset: async ({ user }) => {
+        await getDb()
+          .insert(activityLog)
+          .values({ userId: user.id, action: "auth.password_reset" });
+      },
     },
     session: { expiresIn: 60 * 60 * 24 * 7 },
     advanced: { database: { generateId: "uuid" } },

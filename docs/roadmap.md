@@ -20,7 +20,7 @@ work is split in phases so each one ships on its own, with tests, docs and a rel
 
 ## Phase 5: password recovery
 
-- [ ] "Forgot password" on the panel: email with a one-time link (Better Auth reset flow), sent
+- [x] "Forgot password" on the panel: email with a one-time link (Better Auth reset flow), sent
       through an email provider (Resend). Rate limited like the login.
 
 ## Phase 6: editor improvements

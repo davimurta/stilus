@@ -209,7 +209,7 @@ editors manage everything outside the page itself.
   filters, and **Órfão** (key no longer in the code) and **Novo** (last 7 days) badges.
 - `/sites/{id}/textos/{key}`: edit a text with a live character counter, see its history and
   restore any version.
-- `/conta`: change your password.
+- `/conta`: change your password. Forgot it? `/recuperar-senha` sends a one-time link by e-mail.
 - When the last revalidation of a site failed, its pages show a **Revalidar agora** button.
 
 Roles per site: **admin** and **editor** (both can edit texts). Sites and users are created with
@@ -249,6 +249,8 @@ Never prefix them with `NEXT_PUBLIC_`. Without them the site builds and renders 
 | `DATABASE_URL`       | Postgres connection string (pooled connections work) |
 | `BETTER_AUTH_SECRET` | Session signing secret (`openssl rand -base64 32`)   |
 | `BETTER_AUTH_URL`    | Public URL of the panel                              |
+| `RESEND_API_KEY`     | Resend API key, for password recovery e-mails        |
+| `EMAIL_FROM`         | Sender of those e-mails                              |
 
 ## Deploy
 
@@ -265,6 +267,8 @@ rotating secrets.
 
 - Passwords: argon2id. Sessions: Better Auth, 7 days. Accounts are created by an admin (no sign-up).
 - Login: 5 failures per email in 15 minutes answer `429`, across instances.
+- Password recovery: one-time link valid for 1 hour, same answer for unknown e-mails, 3 requests
+  per e-mail in 15 minutes; a reset ends every session.
 - The site keeps the editor session in an httpOnly cookie; a readable `stilus_edit=1` cookie only
   turns the UI on. Permission is always decided by the panel.
 - Login, save, undo and logout on the site require a matching `Origin` (CSRF).

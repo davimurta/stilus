@@ -51,5 +51,8 @@ export const LOGIN_STYLES = `
 .stilus-login__button:hover { background: #264c41; }
 .stilus-login__button:focus-visible { outline: 3px solid rgba(47, 93, 80, 0.35); outline-offset: 2px; }
 .stilus-login__button:disabled { opacity: 0.7; cursor: progress; }
+.stilus-login__links { margin: 0; font-size: 14px; text-align: center; }
+.stilus-login__link { color: #2f5d50; text-decoration: underline; text-underline-offset: 2px; }
+.stilus-login__link:hover { color: #264c41; }
 .stilus-login__footer { margin: 0; font-size: 12px; text-align: center; color: #8a8d91; }
 `;

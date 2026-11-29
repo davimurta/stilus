@@ -1,4 +1,5 @@
 // Resets the e2e database, applies the migrations, seeds it and stores the API_TEXTS values.
+import { rm } from "node:fs/promises";
 import { and, eq } from "drizzle-orm";
 import postgres from "postgres";
 import { createDatabase } from "../../apps/panel/src/db/client";
@@ -10,6 +11,7 @@ import {
   ADMIN,
   API_TEXTS,
   E2E_DATABASE_URL,
+  EMAIL_OUTBOX,
   OUTSIDER,
   REVALIDATE_SECRET,
   SITE_ID,
@@ -59,6 +61,7 @@ try {
 } finally {
   await sql.end();
 }
+await rm(EMAIL_OUTBOX, { force: true });
 console.log("[e2e] database ready");
 
 function parse(u: URL) {

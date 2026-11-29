@@ -2,21 +2,17 @@
 
 import { useActionState } from "react";
 import { login, type LoginState } from "@/app/actions";
-import { BrandMark } from "@/components/brand-mark";
+import Link from "next/link";
+import { AuthBrand } from "@/components/auth-brand";
 import { messages } from "@/lib/messages";
 
 const initial: LoginState = { error: null };
 
-export function LoginForm() {
+export function LoginForm({ notice }: { notice?: string | null }) {
   const [state, action, pending] = useActionState(login, initial);
   return (
     <form action={action} className="auth-card" aria-label={messages.login.title}>
-      <p className="auth-brand">
-        <span className="auth-mark">
-          <BrandMark />
-        </span>
-        <span className="auth-name">{messages.appTitle}</span>
-      </p>
+      <AuthBrand />
       <div className="auth-head">
         <h1>{messages.login.title}</h1>
         <p className="muted">{messages.login.subtitle}</p>
@@ -29,6 +25,11 @@ export function LoginForm() {
         {messages.login.password}
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
+      {notice && !state.error ? (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      ) : null}
       {state.error ? (
         <p role="alert" className="alert">
           {state.error}
@@ -37,6 +38,9 @@ export function LoginForm() {
       <button type="submit" className="block" disabled={pending} aria-busy={pending}>
         {pending ? messages.login.submitting : messages.login.submit}
       </button>
+      <p className="auth-links">
+        <Link href="/recuperar-senha">{messages.login.forgot}</Link>
+      </p>
       <p className="auth-footer">{messages.login.footer}</p>
     </form>
   );

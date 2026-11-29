@@ -43,6 +43,10 @@ pnpm --filter panel admin demote --email ana@empresa.com
 ## Panel
 
 - `/entrar`: login (Better Auth cookie session, same 5-failures-in-15-minutes limit as the API).
+- `/recuperar-senha`: "forgot password". Sends a one-time link (valid for 1 hour) to the e-mail, with
+  the same answer whether the account exists or not; at most 3 requests per e-mail in 15 minutes.
+- `/redefinir-senha?token=…`: set a new password (12+ characters, typed twice). Ends every session
+  of the user and logs `auth.password_reset`.
 - `/conta`: change your own password (needs the current one; ends your other sessions).
 - `/sites`: sites the user is a member of.
 - `/sites/{siteId}`: texts of a site with search (key, text, description), page filter and

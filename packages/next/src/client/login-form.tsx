@@ -14,6 +14,11 @@ export type LoginFormProps = {
    * Defaults to `false`: a full-page, self-contained login.
    */
   unstyled?: boolean;
+  /**
+   * Link to the panel's "forgot password" page (`<panel>/recuperar-senha`). Without it, the link is
+   * not shown. `stilus init` passes it from STILUS_API_URL.
+   */
+  forgotPasswordHref?: string | undefined;
 };
 
 export function safePath(path: string | undefined): string {
@@ -41,6 +46,7 @@ export function LoginForm({
   redirectTo,
   apiBase = "/api/stilus",
   unstyled = false,
+  forgotPasswordHref,
 }: LoginFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -115,6 +121,13 @@ export function LoginForm({
       <button className={c("button")} type="submit" disabled={submitting} aria-busy={submitting}>
         {submitting ? messages.submitting : messages.submit}
       </button>
+      {forgotPasswordHref ? (
+        <p className={c("links")}>
+          <a className={c("link")} href={forgotPasswordHref}>
+            {messages.forgotPassword}
+          </a>
+        </p>
+      ) : null}
       {unstyled ? null : <p className={c("footer")}>{messages.loginFooter}</p>}
     </form>
   );

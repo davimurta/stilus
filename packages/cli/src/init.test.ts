@@ -32,7 +32,9 @@ describe("initProject", () => {
     expect(readFileSync(join(root, "app/api/stilus/[...stilus]/route.ts"), "utf8")).toContain(
       "export const { GET, POST } = createStilusHandlers();",
     );
-    expect(readFileSync(join(root, "app/editar/page.tsx"), "utf8")).toContain("<LoginForm />");
+    expect(readFileSync(join(root, "app/editar/page.tsx"), "utf8")).toContain(
+      "<LoginForm forgotPasswordHref=",
+    );
     const env = readFileSync(join(root, ".env.example"), "utf8");
     for (const name of ["SITE_ID", "API_URL", "SITE_KEY", "REVALIDATE_SECRET"]) {
       expect(env).toContain(`STILUS_${name}=`);

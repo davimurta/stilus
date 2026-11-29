@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import {
   BETTER_AUTH_SECRET,
+  EMAIL_OUTBOX,
   DEAD_API_PORT,
   E2E_DATABASE_URL,
   OFFLINE_SITE_PORT,
@@ -41,6 +42,7 @@ export default defineConfig({
         DATABASE_URL: E2E_DATABASE_URL,
         BETTER_AUTH_SECRET,
         BETTER_AUTH_URL: PANEL_URL,
+        EMAIL_OUTBOX_FILE: EMAIL_OUTBOX,
       },
       reuseExistingServer: false,
       timeout: 120_000,

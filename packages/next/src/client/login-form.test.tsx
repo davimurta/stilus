@@ -39,6 +39,18 @@ describe("LoginForm", () => {
   });
 });
 
+describe("forgot password link", () => {
+  it("is shown only with forgotPasswordHref", () => {
+    expect(renderToStaticMarkup(<LoginForm />)).not.toContain("Esqueci minha senha");
+    const html = renderToStaticMarkup(
+      <LoginForm forgotPasswordHref="https://painel.example.com/recuperar-senha" />,
+    );
+    expect(html).toContain(
+      'href="https://painel.example.com/recuperar-senha">Esqueci minha senha</a>',
+    );
+  });
+});
+
 describe("safePath", () => {
   it("accepts same-site paths only", () => {
     expect(safePath("/sobre")).toBe("/sobre");

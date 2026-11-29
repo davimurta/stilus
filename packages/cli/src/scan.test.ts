@@ -123,6 +123,36 @@ describe("scanSource: <Text>", () => {
 });
 
 describe("scanSource: t()", () => {
+  it("reads editableText() like t(), with multiline", () => {
+    const result = scanSource(
+      "app/page.tsx",
+      `import { editableText as et } from "@davimurta/stilus-next";
+const q = await et("home.faq.q1", "Atendem sábado?", { maxLength: 120 });
+const a = await et("home.faq.a1", "Sim, até 12h.", { multiline: true, description: "Resposta" });`,
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.texts.map(({ location: _location, ...text }) => text)).toEqual([
+      { key: "home.faq.q1", defaultValue: "Atendem sábado?", kind: "line", maxLength: 120 },
+      {
+        key: "home.faq.a1",
+        defaultValue: "Sim, até 12h.",
+        kind: "multiline",
+        description: "Resposta",
+      },
+    ]);
+  });
+
+  it("accepts multiline only in editableText()", () => {
+    expect(scan(`const a = t("home.a", "x", { multiline: true });`).errors[0]?.message).toMatch(
+      /Unknown option of t\(\): multiline/,
+    );
+    const result = scanSource(
+      "a.tsx",
+      `import { editableText } from "@davimurta/stilus-next";\nconst a = editableText("home.a", "x", { multiline: yes });`,
+    );
+    expect(result.errors[0]?.message).toMatch(/multiline must be true or false/);
+  });
+
   it("reads description and maxLength from the options", () => {
     const result = scan(
       `const a = t("home.meta.title", "Início", { description: "Título da aba", maxLength: 60 });`,

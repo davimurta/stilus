@@ -38,3 +38,29 @@ export async function t(
 ): Promise<string> {
   return resolveText(await getTextMap(), key, fallback);
 }
+
+/** A text for a Client Component: serializable, passed as a prop to `<EditableText text={…} />`. */
+export type EditableTextValue = {
+  k: string;
+  value: string;
+  multiline?: boolean;
+  maxLength?: number;
+};
+
+/**
+ * Like `t()`, for texts rendered by Client Components. Call it in a Server Component and pass the
+ * result to `<EditableText>` (from `@davimurta/stilus-next/client`), which makes it editable.
+ * The CLI reads the key, the default text and the options from this call.
+ */
+export async function editableText(
+  key: string,
+  fallback: string,
+  options: TextOptions & { multiline?: boolean } = {},
+): Promise<EditableTextValue> {
+  return {
+    k: key,
+    value: await t(key, fallback),
+    ...(options.multiline ? { multiline: true } : {}),
+    ...(options.maxLength !== undefined ? { maxLength: options.maxLength } : {}),
+  };
+}

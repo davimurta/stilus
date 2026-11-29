@@ -1,10 +1,5 @@
-import {
-  Fragment,
-  createElement,
-  type ComponentPropsWithoutRef,
-  type ElementType,
-  type ReactNode,
-} from "react";
+import { createElement, type ComponentPropsWithoutRef, type ElementType } from "react";
+import { editorAttributes, withLineBreaks } from "./render.js";
 import { t } from "./server.js";
 
 type TextOwnProps<T extends ElementType> = {
@@ -24,16 +19,6 @@ type TextOwnProps<T extends ElementType> = {
 
 export type TextProps<T extends ElementType = "span"> = TextOwnProps<T> &
   Omit<ComponentPropsWithoutRef<T>, keyof TextOwnProps<T> | "dangerouslySetInnerHTML">;
-
-/** Line breaks of multiline texts become <br> elements; the text itself stays plain. */
-function withLineBreaks(value: string): ReactNode {
-  if (!value.includes("\n")) return value;
-  return value
-    .split("\n")
-    .map((line, index) =>
-      createElement(Fragment, { key: index }, index > 0 ? createElement("br") : null, line),
-    );
-}
 
 /**
  * Editable text. Renders `<as data-stilus-key="k">value</as>` on the server.
@@ -57,15 +42,4 @@ export async function Text<T extends ElementType = "span">({
     { ...safeProps, ...editorAttributes(k, { multiline, maxLength }) },
     withLineBreaks(value),
   );
-}
-
-/** Attributes the editor overlay reads: the key, whether line breaks are allowed, the limit. */
-export function editorAttributes(
-  key: string,
-  options: { multiline?: boolean | undefined; maxLength?: number | undefined } = {},
-): Record<string, string> {
-  const attributes: Record<string, string> = { "data-stilus-key": key };
-  if (options.multiline) attributes["data-stilus-multiline"] = "";
-  if (options.maxLength !== undefined) attributes["data-stilus-max"] = String(options.maxLength);
-  return attributes;
 }

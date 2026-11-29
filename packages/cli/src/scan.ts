@@ -48,6 +48,8 @@ function scanSourceFile(
 
   const textNames = new Set<string>();
   const tNames = new Set<string>();
+  // editableText(key, default, options) works like t() and also accepts `multiline`.
+  const editableNames = new Set<string>();
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
     if (!ts.isStringLiteral(statement.moduleSpecifier)) continue;
@@ -58,9 +60,10 @@ function scanSourceFile(
       const imported = (element.propertyName ?? element.name).text;
       if (imported === "Text") textNames.add(element.name.text);
       if (imported === "t") tNames.add(element.name.text);
+      if (imported === "editableText") editableNames.add(element.name.text);
     }
   }
-  if (textNames.size === 0 && tNames.size === 0) return result;
+  if (textNames.size === 0 && tNames.size === 0 && editableNames.size === 0) return result;
 
   const at = (node: ts.Node): Location => ({
     file: fileName,
@@ -177,17 +180,23 @@ function scanSourceFile(
     addText(node, key, defaultValue, { description, multiline, maxLength });
   }
 
-  /** Third argument of t(): an object literal with literal description and maxLength. */
-  function tOptions(node: ts.Expression | undefined): {
-    description?: string;
-    maxLength?: number;
-  } | null {
+  type CallOptions = { description?: string; maxLength?: number; multiline?: boolean };
+
+  /**
+   * Third argument of t() and editableText(): an object literal with a literal description and
+   * maxLength (and multiline, for editableText).
+   */
+  function tOptions(
+    node: ts.Expression | undefined,
+    fn: string,
+    allowMultiline: boolean,
+  ): CallOptions | null {
     if (!node) return {};
     if (!ts.isObjectLiteralExpression(node)) {
-      error(node, "The options of t() must be an object literal.");
+      error(node, `The options of ${fn}() must be an object literal.`);
       return null;
     }
-    const options: { description?: string; maxLength?: number } = {};
+    const options: CallOptions = {};
     for (const property of node.properties) {
       const name = property.name?.getText(source);
       const value = ts.isPropertyAssignment(property) ? property.initializer : undefined;
@@ -205,31 +214,40 @@ function scanSourceFile(
           return null;
         }
         options.maxLength = limit;
+      } else if (name === "multiline" && allowMultiline) {
+        const kind = value?.kind;
+        if (kind !== ts.SyntaxKind.TrueKeyword && kind !== ts.SyntaxKind.FalseKeyword) {
+          error(property, "multiline must be true or false.");
+          return null;
+        }
+        options.multiline = kind === ts.SyntaxKind.TrueKeyword;
       } else {
-        error(property, `Unknown option of t(): ${name ?? "?"}.`);
+        error(property, `Unknown option of ${fn}(): ${name ?? "?"}.`);
         return null;
       }
     }
     return options;
   }
 
-  function visitTCall(node: ts.CallExpression) {
+  function visitTCall(node: ts.CallExpression, fn: "t" | "editableText") {
     const [keyArg, fallbackArg, optionsArg] = node.arguments;
     const key = staticString(keyArg);
-    if (key === null) return error(node, "The first argument of t() must be a string literal key.");
+    if (key === null) {
+      return error(node, `The first argument of ${fn}() must be a string literal key.`);
+    }
     const fallback = constantString(fallbackArg);
     if (fallback === null) {
       return error(
         node,
-        `The second argument of t("${key}") must be a string literal or a constant string (as const).`,
+        `The second argument of ${fn}("${key}") must be a string literal or a constant string (as const).`,
       );
     }
-    const options = tOptions(optionsArg);
+    const options = tOptions(optionsArg, fn, fn === "editableText");
     if (options === null) return;
     if (options.maxLength !== undefined && [...fallback].length > options.maxLength) {
-      return error(node, `The default text of t("${key}") is longer than its maxLength.`);
+      return error(node, `The default text of ${fn}("${key}") is longer than its maxLength.`);
     }
-    addText(node, key, fallback, { multiline: false, ...options });
+    addText(node, key, fallback, { ...options, multiline: options.multiline ?? false });
   }
 
   function visit(node: ts.Node) {
@@ -239,9 +257,9 @@ function scanSourceFile(
     } else if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
-      tNames.has(node.expression.text)
+      (tNames.has(node.expression.text) || editableNames.has(node.expression.text))
     ) {
-      visitTCall(node);
+      visitTCall(node, tNames.has(node.expression.text) ? "t" : "editableText");
     }
     ts.forEachChild(node, visit);
   }

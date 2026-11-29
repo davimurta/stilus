@@ -21,6 +21,8 @@ Stilus needs ISR and route handlers.
    | `DATABASE_URL`       | `${{Postgres.DATABASE_URL}}`                     |
    | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`                        |
    | `BETTER_AUTH_URL`    | The panel's public URL (Railway domain or yours) |
+   | `RESEND_API_KEY`     | Resend API key (password recovery e-mails)       |
+   | `EMAIL_FROM`         | Sender, e.g. `Stilus <nao-responda@seudominio>`  |
 
 4. Generate a domain, open `https://<panel>/entrar`, then create the first user and site
    (section "First user and site" below). Railway's Postgres has no public address by default,
@@ -114,6 +116,18 @@ pnpm --filter panel admin promote --email voce@empresa.com
    ```
 
 5. Check: edit a text at `https://<site>/editar`, then view the page source.
+
+## E-mail (password recovery)
+
+The panel sends "forgot password" e-mails through [Resend](https://resend.com):
+
+1. Create a Resend account and an API key with sending access.
+2. Verify your domain in Resend (DNS records), so e-mails can go to anyone. Before that, Resend's
+   test sender `onboarding@resend.dev` only delivers to your own address.
+3. Set `RESEND_API_KEY` and `EMAIL_FROM` on the panel. `BETTER_AUTH_URL` must be the public panel
+   URL: the link in the e-mail points to `<BETTER_AUTH_URL>/redefinir-senha`.
+
+Without `RESEND_API_KEY` nothing is sent (a warning is logged) and the page answers as usual.
 
 ## Rotating secrets
 

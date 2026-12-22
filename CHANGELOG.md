@@ -13,6 +13,8 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
   recovery codes), scrypt passwords, email and IP locks, `__Host-` strict session cookies.
   `<LoginForm>` walks through every step. Needs `STILUS_SECRET`.
 - CLI: `stilus editor add|reset|list`.
+- SDK: save and undo against the site's database, revalidating the page cache in the same request;
+  undoing back to the original makes the text follow the code's default again.
 
 ## 0.2.0 (2026-11-29)
 

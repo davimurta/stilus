@@ -19,8 +19,12 @@ try {
   await sql`DROP SCHEMA IF EXISTS stilus CASCADE`;
   await migrate(sql);
   await sql`
-    INSERT INTO stilus.texts (key, default_value, value)
-    VALUES ('home.hero.title', 'Consertos rápidos, feitos com cuidado', ${SITE_DB_TITLE})`;
+    INSERT INTO stilus.texts (key, default_value, value, max_length)
+    VALUES ('home.hero.title', 'Consertos rápidos, feitos com cuidado', ${SITE_DB_TITLE}, 160)`;
+  // Registered but never edited: the edit test changes it and undoes back to the code's default.
+  await sql`
+    INSERT INTO stilus.texts (key, default_value, max_length)
+    VALUES ('contact.hours', 'Horário: segunda a sexta, das 8h às 18h', 160)`;
 } finally {
   await sql.end();
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient, createEditor, totpCode, totpStep } from "../packages/store/src/index";
 import { DB_SITE_URL, SITE_DATABASE_URL, SITE_DB_TITLE } from "./support/env";
 
-// The example site with its own database: texts and a full two-factor login, no panel.
+// The example site with its own database: texts, a full two-factor login and editing, no panel.
 test.describe.configure({ mode: "serial" });
 test.use({ baseURL: DB_SITE_URL });
 
@@ -10,6 +10,20 @@ const EMAIL = "dona@site.test";
 const NEW_PASSWORD = "nova senha da dona do site";
 let temporaryPassword = "";
 let authenticatorKey = "";
+let lastStep = 0;
+
+/** A code the server has not seen yet: codes are single-use, so wait for a new step if needed. */
+async function freshCode(): Promise<string> {
+  for (;;) {
+    const current = totpStep(new Date());
+    const step = Math.max(current, lastStep + 1);
+    if (step <= current + 1) {
+      lastStep = step;
+      return totpCode(authenticatorKey, step);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
 
 test.beforeAll(async () => {
   const sql = createClient(SITE_DATABASE_URL, { max: 1 });
@@ -50,7 +64,7 @@ test("first login: new password, authenticator and recovery codes", async ({ pag
 
   await page.getByLabel("Nova senha", { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel("Repita a nova senha").fill(NEW_PASSWORD);
-  await page.getByLabel("Código do app").fill(totpCode(authenticatorKey, totpStep(new Date())));
+  await page.getByLabel("Código do app").fill(await freshCode());
   await page.getByRole("button", { name: "Confirmar" }).click();
 
   await expect(
@@ -79,8 +93,7 @@ test("later logins ask for the code; a wrong one is refused", async ({ page }) =
     "Código incorreto. Confira o app autenticador e tente de novo.",
   );
 
-  // The code of the next step: the current one may already have been used at enrollment.
-  await page.getByLabel("Código do app").fill(totpCode(authenticatorKey, totpStep(new Date()) + 1));
+  await page.getByLabel("Código do app").fill(await freshCode());
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page).toHaveURL(`${DB_SITE_URL}/`);
   await expect(toolbar(page)).toBeVisible();
@@ -99,4 +112,48 @@ test("a wrong password never reaches the second step", async ({ page }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
   await expect(page.getByRole("heading", { name: "Entrar para editar" })).toBeVisible();
+});
+
+const HOURS = 'p[data-stilus-key="contact.hours"]';
+const HOURS_DEFAULT = "Horário: segunda a sexta, das 8h às 18h";
+
+test("an editor saves a text into the static HTML and undoes it back to the default", async ({
+  page,
+}) => {
+  await enterPassword(page, NEW_PASSWORD);
+  await page.getByLabel("Código do app").fill(await freshCode());
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(toolbar(page)).toBeVisible();
+
+  await page.goto("/contato");
+  const hours = page.locator(HOURS);
+  await hours.click();
+  await page.keyboard.type("Horário: todos os dias, das 7h às 22h");
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/stilus/save")),
+    page.keyboard.press("Enter"),
+  ]);
+  expect(saved.status()).toBe(200);
+  await page.waitForEvent("load");
+  await expect(hours).toHaveText("Horário: todos os dias, das 7h às 22h");
+
+  // Anonymous visitors get the new text in the cached HTML, with no Stilus request at all.
+  const html = await page.request.get(`${DB_SITE_URL}/contato`, { headers: { cookie: "" } });
+  expect(await html.text()).toContain(">Horário: todos os dias, das 7h às 22h</p>");
+
+  const [undone] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/stilus/undo")),
+    toolbar(page).getByRole("button", { name: "Desfazer" }).click(),
+  ]);
+  expect(undone.status()).toBe(200);
+  await page.waitForEvent("load");
+  await expect(hours).toHaveText(HOURS_DEFAULT);
+});
+
+test("an edit without a session is refused", async ({ request }) => {
+  const response = await request.post(`${DB_SITE_URL}/api/stilus/save`, {
+    data: { key: "contact.hours", value: "Invasão" },
+    headers: { origin: DB_SITE_URL },
+  });
+  expect(response.status()).toBe(401);
 });

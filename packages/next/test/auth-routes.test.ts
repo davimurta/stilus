@@ -16,14 +16,17 @@ const env = {
   STILUS_SECRET: "test-only-stilus-secret-0000000000000000",
 };
 let clock = new Date("2026-12-22T12:00:00Z");
+const revalidated: string[] = [];
 const handlers = (overrides: Record<string, string | undefined> = env) =>
   createStilusHandlers({
     env: overrides,
+    revalidate: (tag) => revalidated.push(tag),
     database: { sql, now: () => clock, passwordCost: 10 },
   });
 
 beforeEach(async () => {
   clock = new Date("2026-12-22T12:00:00Z");
+  revalidated.length = 0;
   await sql`DROP SCHEMA IF EXISTS stilus CASCADE`;
   await migrate(sql);
 });
@@ -236,8 +239,72 @@ describe("login with two factors (site database)", () => {
     );
     expect(response.status).toBe(503);
   });
+});
 
-  it("does not edit through the database yet", async () => {
-    expect((await post("save", { key: "home.a", value: "x" })).status).toBe(501);
+describe("editing (site database)", () => {
+  beforeEach(async () => {
+    await sql`
+      INSERT INTO stilus.texts (key, default_value, max_length)
+      VALUES ('home.title', 'Padrão', 20)`;
+  });
+
+  it("saves and undoes for a logged-in editor, revalidating the texts tag", async () => {
+    const jar: Jar = new Map();
+    await firstLogin(jar);
+
+    const save = await post("save", { key: "home.title", value: "Novo título" }, { jar });
+    expect(save.status).toBe(200);
+    expect(await save.json()).toEqual({
+      key: "home.title",
+      value: "Novo título",
+      changed: true,
+      revalidated: true,
+    });
+    expect(revalidated).toEqual(["stilus:texts"]);
+
+    const same = await post("save", { key: "home.title", value: "Novo título" }, { jar });
+    expect(await same.json()).toMatchObject({ changed: false });
+    expect(revalidated).toHaveLength(1);
+
+    const undo = await post("undo", { key: "home.title" }, { jar });
+    expect(await undo.json()).toMatchObject({ value: "Padrão", changed: true });
+    expect(revalidated).toHaveLength(2);
+    const nothing = await post("undo", { key: "home.title" }, { jar });
+    expect(nothing.status).toBe(409);
+  });
+
+  it("explains limits and unknown keys", async () => {
+    const jar: Jar = new Map();
+    await firstLogin(jar);
+    const long = await post("save", { key: "home.title", value: "x".repeat(21) }, { jar });
+    expect(long.status).toBe(422);
+    expect(await long.json()).toEqual({
+      error: { code: "too_long", message: "O texto pode ter no máximo 20 caracteres." },
+    });
+    expect((await post("save", { key: "home.other", value: "x" }, { jar })).status).toBe(404);
+    expect((await post("save", { key: "Not A Key", value: "x" }, { jar })).status).toBe(400);
+  });
+
+  it("needs a valid session and clears the cookies otherwise", async () => {
+    const response = await post(
+      "save",
+      { key: "home.title", value: "Invasão" },
+      { jar: new Map([["stilus_session", "forged"]]) },
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.getSetCookie().join("\n")).toMatch(/stilus_edit=; .*Max-Age=0/);
+    const [row] = await sql`SELECT value FROM stilus.texts WHERE key = 'home.title'`;
+    expect(row?.value).toBeNull();
+  });
+
+  it("refuses an edit from another origin even with a session", async () => {
+    const jar: Jar = new Map();
+    await firstLogin(jar);
+    const response = await post(
+      "save",
+      { key: "home.title", value: "CSRF" },
+      { jar, origin: "https://evil.test" },
+    );
+    expect(response.status).toBe(403);
   });
 });

@@ -248,8 +248,9 @@ stilus editor add|reset|list # manage editors in the site's database (two factor
 > **In progress (0.3.0):** texts and editors are moving from the central panel to each site's own
 > Postgres ([decision 0012](docs/decisions/0012-texts-in-the-site-database.md)). `stilus migrate`
 > creates those tables. With `STILUS_DATABASE_URL` and `STILUS_SECRET` set, `<Text>` and `t()`
-> read from them and editors log in with two factors (`stilus editor add`). Saving texts still
-> goes through the panel until the move is finished.
+> read from them, editors log in with two factors (`stilus editor add`) and save and undo
+> straight into the site's database. `stilus sync` still registers keys on the panel until the
+> move is finished.
 
 `sync` creates new keys with their default text, marks keys that left the code as orphan (kept
 with their history), never overwrites edited values, and refuses an empty scan. Run it in CI

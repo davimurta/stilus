@@ -34,13 +34,13 @@ export type DatabaseRouteOptions = {
   sql?: Sql;
 };
 
-function json(body: unknown, status = 200, cookies: string[] = []): Response {
+export function json(body: unknown, status = 200, cookies: string[] = []): Response {
   const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
   for (const cookie of cookies) headers.append("set-cookie", cookie);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-function error(status: number, code: string, message: string, cookies: string[] = []) {
+export function error(status: number, code: string, message: string, cookies: string[] = []) {
   return json({ error: { code, message } }, status, cookies);
 }
 
@@ -56,7 +56,7 @@ function requestContext(request: Request): RequestContext {
   return { ip: clientIp(request), userAgent: request.headers.get("user-agent") };
 }
 
-async function readBody<T extends z.ZodType>(request: Request, schema: T) {
+export async function readBody<T extends z.ZodType>(request: Request, schema: T) {
   const raw = await request.text();
   if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) return null;
   try {

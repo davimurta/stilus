@@ -41,6 +41,20 @@ the cost, the uptime and the responsibility for every client's data alone.
 - Verified with `next build` on 16.4.6: the edited text is prerendered, and with the database down
   the build still passes with the defaults.
 
+## Editing (Phase 4)
+
+- `save` and `undo` check the session (0013), validate the value like the panel did (limit in
+  code points, a hard cap of 10 000, single line unless multiline, no control characters) and
+  call `revalidateTag("stilus:texts", { expire: 0 })` in the same request, so the next request
+  already renders the new text.
+- Only keys registered by `stilus sync` can be edited (404 otherwise): an editor can never add
+  rows.
+- Versions keep the panel's stack. The first edit records the value it replaced, marked
+  `is_default` when it was the code's default; undoing back to it sets `texts.value` to NULL, so
+  the text follows the code again.
+- Self-hosted sites with several instances need a shared Next cache handler, as for any
+  `revalidateTag`; one instance (Railway's default) or Vercel works as is.
+
 ## Environment
 
 - New: `STILUS_DATABASE_URL`, `STILUS_SECRET` (at least 32 random bytes, encrypts two-factor

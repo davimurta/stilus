@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache.js";
 import { z } from "zod";
 import { readAuthConfig, readHandlerConfig, type HandlerConfig } from "./config.js";
 import { handleDatabaseAuth, type DatabaseRouteOptions } from "./database-auth.js";
+import { handleDatabaseEdit } from "./database-edits.js";
 import { SESSION_COOKIE, clearedCookies, readCookie, sessionCookies } from "./cookies.js";
 import { siteCacheTag } from "./fetch-texts.js";
 
@@ -190,11 +191,11 @@ export function createStilusHandlers(options: StilusHandlerOptions = {}) {
       return error(415, "unsupported_media_type", "Envie JSON.");
     }
     try {
+      if (action === "save" || action === "undo") {
+        return await handleDatabaseEdit(action, request, auth.config, revalidate, options.database);
+      }
       const response = await handleDatabaseAuth(action, request, auth.config, options.database);
       if (response) return response;
-      if (action === "save" || action === "undo") {
-        return error(501, "not_implemented", "Edição pelo banco do site chega na próxima versão.");
-      }
       return error(404, "not_found", "Rota não encontrada.");
     } catch (cause) {
       console.error(

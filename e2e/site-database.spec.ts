@@ -157,3 +157,89 @@ test("an edit without a session is refused", async ({ request }) => {
   });
   expect(response.status()).toBe(401);
 });
+
+test("the menu edits any text, restores history and lets the owner invite editors", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await enterPassword(page, NEW_PASSWORD);
+  await page.getByLabel("Código do app").fill(await freshCode());
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(toolbar(page)).toBeVisible();
+
+  const openMenu = async () => {
+    await toolbar(page).getByRole("button", { name: /Menu/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Menu do Stilus" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(`${EMAIL} · Dono`)).toBeVisible();
+    return dialog;
+  };
+
+  // Texts: find one by search (accents ignored), edit it and see it on the page after closing.
+  let menu = await openMenu();
+  await menu.getByRole("searchbox", { name: "Buscar texto" }).fill("horario");
+  await menu
+    .getByRole("button", { name: /contact\.hours|Horário/ })
+    .first()
+    .click();
+  const field = menu.getByRole("textbox", { name: "contact.hours" });
+  await field.fill("Horário: sábados também, das 9h às 13h");
+  await menu.getByRole("button", { name: "Salvar" }).click();
+  await expect(menu.getByRole("status").filter({ hasText: "Salvo." })).toBeVisible();
+  await menu.getByRole("button", { name: "Fechar menu" }).click();
+  await page.waitForEvent("load");
+  const contact = await page.request.get(`${DB_SITE_URL}/contato`, { headers: { cookie: "" } });
+  expect(await contact.text()).toContain(">Horário: sábados também, das 9h às 13h</p>");
+
+  // History: restore the code's original text.
+  menu = await openMenu();
+  await menu.getByRole("searchbox", { name: "Buscar texto" }).fill("contact.hours");
+  await menu
+    .getByRole("button", { name: /contact\.hours|Horário/ })
+    .first()
+    .click();
+  await menu.getByRole("button", { name: "Histórico" }).click();
+  const original = menu
+    .getByRole("list", { name: "Histórico" })
+    .getByRole("listitem")
+    .filter({ hasText: "Texto original do código" });
+  await original.getByRole("button", { name: "Restaurar" }).click();
+  await expect(
+    menu.getByRole("button", { name: /contact\.hours|Horário/ }).first(),
+  ).not.toContainText("editado");
+  await page.keyboard.press("Escape");
+  await page.waitForEvent("load");
+  await page.goto("/contato");
+  await expect(page.locator(HOURS)).toHaveText(HOURS_DEFAULT);
+
+  // Editors: invite with the owner's password; the temporary password works at the login.
+  menu = await openMenu();
+  await menu.getByRole("tab", { name: "Editores" }).click();
+  const invite = menu.getByRole("form", { name: "Convidar editor" });
+  await invite.getByLabel("E-mail").fill("bia@site.test");
+  await invite.getByLabel("Confirme com a sua senha").fill("senha errada demais");
+  await invite.getByRole("button", { name: "Convidar editor" }).click();
+  await expect(invite.getByRole("alert")).toHaveText("Senha atual incorreta.");
+  await invite.getByLabel("Confirme com a sua senha").fill(NEW_PASSWORD);
+  await invite.getByRole("button", { name: "Convidar editor" }).click();
+  const temporary = menu.locator("[data-temporary-password]");
+  await expect(temporary).toBeVisible();
+  const biaPassword = (await temporary.textContent()) ?? "";
+  await expect(menu.getByText("bia@site.test", { exact: true })).toBeVisible();
+
+  // Activity: the owner sees who did what.
+  await menu.getByRole("tab", { name: "Atividade" }).click();
+  await expect(menu.getByText("Convidou bia@site.test")).toBeVisible();
+  await expect(menu.getByText("Editou contact.hours").first()).toBeVisible();
+
+  const other = await browser.newContext({ baseURL: DB_SITE_URL });
+  const biaPage = await other.newPage();
+  await biaPage.goto("/editar");
+  await biaPage.getByLabel("E-mail").fill("bia@site.test");
+  await biaPage.getByLabel("Senha", { exact: true }).fill(biaPassword);
+  await biaPage.getByRole("button", { name: "Entrar" }).click();
+  await expect(biaPage.getByLabel("Nova senha", { exact: true })).toBeVisible();
+  await expect(biaPage.getByRole("img", { name: "QR code para o app autenticador" })).toBeVisible();
+  await other.close();
+});

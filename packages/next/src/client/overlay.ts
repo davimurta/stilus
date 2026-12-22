@@ -30,7 +30,7 @@ const STYLES = `
 }
 [${OVERLAY_ATTRIBUTE}="bar"] button {
   font: inherit; color: inherit; background: #3a3a3c; border: 0; border-radius: 6px;
-  padding: 4px 10px; cursor: pointer;
+  padding: 4px 10px; cursor: pointer; white-space: nowrap;
 }
 [${OVERLAY_ATTRIBUTE}="bar"] button:disabled { opacity: .5; cursor: default; }
 [${OVERLAY_ATTRIBUTE}="bar"] button[aria-pressed="true"] { background: #2f7d5b; }
@@ -91,6 +91,36 @@ export function mountOverlay({ apiBase = "/api/stilus" }: OverlayOptions = {}): 
   const logoutButton = button(messages.logout, () => void logout());
   bar.append(toggle, status, counter, undoButton, logoutButton);
   document.body.append(bar);
+
+  // The menu exists only with the site's own database, where `session` answers.
+  const menuButton = button(`☰ ${messages.menu}`, () => void openMenuPanel());
+  menuButton.setAttribute("aria-haspopup", "dialog");
+  void fetch(`${apiBase}/session`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+    credentials: "same-origin",
+  })
+    .then(async (response) => {
+      // Read the body, so the request finishes (an unread body keeps it open).
+      await response.text().catch(() => "");
+      if (response.ok) bar.prepend(menuButton);
+    })
+    .catch(() => undefined);
+
+  async function openMenuPanel() {
+    if (active) cancel();
+    menuButton.disabled = true;
+    const { openMenu } = await import("./menu.js");
+    menuButton.disabled = false;
+    openMenu({
+      apiBase,
+      onClose: (changed) => {
+        if (changed) reloadWith(messages.saved);
+        else menuButton.focus();
+      },
+    });
+  }
 
   function button(label: string, onClick: () => void): HTMLButtonElement {
     const element = document.createElement("button");

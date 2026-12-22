@@ -250,7 +250,8 @@ stilus editor add|reset|list # manage editors in the site's database (two factor
 > creates those tables. With `STILUS_DATABASE_URL` and `STILUS_SECRET` set, `<Text>` and `t()`
 > read from them, editors log in with two factors (`stilus editor add`) and save and undo
 > straight into the site's database, and `stilus sync` registers the keys there (creating the
-> tables first). What is left: the in-site menu, the import from the panel and the release.
+> tables first). A menu in the editor bar covers texts, history, the account and, for owners,
+> editors and activity. What is left: the import from the panel and the release.
 
 `sync` creates new keys with their default text, marks keys that left the code as orphan (kept
 with their history), never overwrites edited values, and refuses an empty scan. Run it in CI

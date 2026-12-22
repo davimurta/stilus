@@ -17,6 +17,9 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
   undoing back to the original makes the text follow the code's default again.
 - CLI: with `STILUS_DATABASE_URL`, `stilus sync` applies pending migrations and registers the keys
   in the site's database (orphans kept, edited values never overwritten).
+- SDK: a Menu in the editor bar (site database): every text with search, history and restore; own
+  account (previous login, password, recovery codes); for owners, editors (invite, reset, unlock,
+  disable) and activity. Sensitive actions ask for the password again.
 
 ## 0.2.0 (2026-11-29)
 

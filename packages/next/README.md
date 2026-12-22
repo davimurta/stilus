@@ -147,6 +147,10 @@ authenticator keys). Every editor uses two factors; see
 - `<LoginForm>` walks through every step: password, QR code (first login, with a new password
   when it is temporary), code (or a recovery code), and the recovery codes to save.
 - Create the first editor with `stilus editor add --email … --role owner`.
+- The **Menu** in the editor bar edits any text (also ones not visible, like metadata), shows
+  each text's history and restores versions; owners manage editors and see the activity. Every
+  sensitive action asks for the current password again. See
+  [decision 0014](../../docs/decisions/0014-editor-menu.md).
 - Only keys registered by `stilus sync` can be edited. Limits, single lines and the 10 000
   character cap are checked on the server too.
 

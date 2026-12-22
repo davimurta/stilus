@@ -4,6 +4,7 @@ import { z } from "zod";
 import { readAuthConfig, readHandlerConfig, type HandlerConfig } from "./config.js";
 import { handleDatabaseAuth, type DatabaseRouteOptions } from "./database-auth.js";
 import { handleDatabaseEdit } from "./database-edits.js";
+import { handleDatabaseMenu } from "./database-menu.js";
 import { SESSION_COOKIE, clearedCookies, readCookie, sessionCookies } from "./cookies.js";
 import { siteCacheTag } from "./fetch-texts.js";
 
@@ -194,6 +195,14 @@ export function createStilusHandlers(options: StilusHandlerOptions = {}) {
       if (action === "save" || action === "undo") {
         return await handleDatabaseEdit(action, request, auth.config, revalidate, options.database);
       }
+      const menu = await handleDatabaseMenu(
+        action,
+        request,
+        auth.config,
+        revalidate,
+        options.database,
+      );
+      if (menu) return menu;
       const response = await handleDatabaseAuth(action, request, auth.config, options.database);
       if (response) return response;
       return error(404, "not_found", "Rota não encontrada.");

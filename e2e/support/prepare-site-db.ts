@@ -1,6 +1,8 @@
-// Resets the example site's own database (0.3.0): stilus schema, migrations and one edited text.
+// Resets the example site's own database (0.3.0): `stilus sync` creates the tables and registers
+// every key of the example site, then one text is edited before the build.
 import postgres from "postgres";
-import { createClient, migrate } from "../../packages/store/src/index";
+import { run } from "../../packages/cli/src/run";
+import { createClient } from "../../packages/store/src/index";
 import { SITE_DATABASE_URL, SITE_DB_TITLE } from "./env";
 
 const url = new URL(SITE_DATABASE_URL);
@@ -17,14 +19,13 @@ try {
 const sql = createClient(SITE_DATABASE_URL, { max: 1 });
 try {
   await sql`DROP SCHEMA IF EXISTS stilus CASCADE`;
-  await migrate(sql);
-  await sql`
-    INSERT INTO stilus.texts (key, default_value, value, max_length)
-    VALUES ('home.hero.title', 'Consertos rápidos, feitos com cuidado', ${SITE_DB_TITLE}, 160)`;
-  // Registered but never edited: the edit test changes it and undoes back to the code's default.
-  await sql`
-    INSERT INTO stilus.texts (key, default_value, max_length)
-    VALUES ('contact.hours', 'Horário: segunda a sexta, das 8h às 18h', 160)`;
+  const code = await run(["sync", "apps/example-site"], {
+    out: (line) => console.log(`[prepare-site-db] ${line}`),
+    err: (line) => console.error(`[prepare-site-db] ${line}`),
+    env: { STILUS_DATABASE_URL: SITE_DATABASE_URL },
+  });
+  if (code !== 0) throw new Error("stilus sync failed");
+  await sql`UPDATE stilus.texts SET value = ${SITE_DB_TITLE} WHERE key = 'home.hero.title'`;
 } finally {
   await sql.end();
 }

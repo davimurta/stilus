@@ -89,10 +89,18 @@ await t("home.meta.description", "Descrição", { maxLength: 160, description: "
 
 ## Sync
 
-Needs `STILUS_SITE_ID`, `STILUS_API_URL` and `STILUS_SITE_KEY` (env, or `.env.local` / `.env` in
-the current directory). Meant to run in CI or before `next build`.
+Meant to run in CI or before `next build`. Settings come from the env, or `.env.local` / `.env`
+in the current directory:
+
+- **Site database (0.3.0):** with `STILUS_DATABASE_URL`, `sync` first applies pending migrations
+  (so it is the only command CI needs), then registers the keys straight in the `stilus` schema.
+  Panel settings are ignored.
+- **Central panel (until 0.3.0):** `STILUS_SITE_ID`, `STILUS_API_URL` and `STILUS_SITE_KEY`.
 
 - New keys are created with their default text.
 - Keys that left the code become `orphan` (kept with their history, hidden from the site).
-- Edited values are never overwritten. A value never edited follows a new default.
+- Edited values are never overwritten. A value never edited follows a new default (in the site
+  database it is not even stored: the code's default is rendered).
+- Descriptions, pages, single/multiline and `maxLength` are refreshed; removing `maxLength` from
+  the code removes the limit.
 - An empty scan is refused, so a wrong directory cannot orphan every key.

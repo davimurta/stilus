@@ -55,6 +55,17 @@ the cost, the uptime and the responsibility for every client's data alone.
 - Self-hosted sites with several instances need a shared Next cache handler, as for any
   `revalidateTag`; one instance (Railway's default) or Vercel works as is.
 
+## Sync (Phase 5)
+
+- With `STILUS_DATABASE_URL`, `stilus sync` applies pending migrations and then registers the keys
+  in one transaction (`LOCK TABLE` in share row exclusive mode, so concurrent CI jobs queue). One
+  command in CI is enough.
+- Same rules as the panel: new keys created, metadata refreshed, edited values kept, missing keys
+  orphaned (`orphaned_at`) and brought back with their value when they return. Orphans are not
+  read by the site.
+- `texts.page` defaults to the first segment of the key; the site's menu groups texts by it.
+- The CLI never revalidates the running site: keys only change with code, which means a new build.
+
 ## Environment
 
 - New: `STILUS_DATABASE_URL`, `STILUS_SECRET` (at least 32 random bytes, encrypts two-factor

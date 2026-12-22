@@ -15,6 +15,8 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
 - CLI: `stilus editor add|reset|list`.
 - SDK: save and undo against the site's database, revalidating the page cache in the same request;
   undoing back to the original makes the text follow the code's default again.
+- CLI: with `STILUS_DATABASE_URL`, `stilus sync` applies pending migrations and registers the keys
+  in the site's database (orphans kept, edited values never overwritten).
 
 ## 0.2.0 (2026-11-29)
 

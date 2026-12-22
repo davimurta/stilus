@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { LAYOUT_INSTRUCTIONS, NEXT_STEPS, initProject } from "./init.js";
 import { runEditor } from "./editor.js";
 import { runMigrate } from "./migrate.js";
+import { syncToDatabase } from "./database-sync.js";
 import { scanProject, type ScanProblem } from "./scan.js";
 import { readSyncConfig, sendSync } from "./sync.js";
 
@@ -16,7 +17,8 @@ export type Io = {
 const USAGE = `Usage:
   stilus init [dir]            Add the Stilus route, the /editar page and .env.example
   stilus scan [dir] [--json]   List the editable texts found in the code
-  stilus sync [dir]            Scan and send the keys to the central API (needs STILUS_* env)
+  stilus sync [dir]            Scan and register the keys: in STILUS_DATABASE_URL when set
+                               (tables created or updated first), else on the central API
   stilus migrate               Create or update the Stilus tables (needs STILUS_DATABASE_URL)
   stilus editor add --email <email> [--role owner|editor]
                                Create an editor and print a temporary password (shown once)
@@ -85,6 +87,7 @@ export async function run(args: string[], io: Io): Promise<number> {
     io.err("No texts found. Nothing was sent (an empty sync would orphan every key).");
     return 1;
   }
+  if (io.env.STILUS_DATABASE_URL) return syncToDatabase(result.keys, io);
   try {
     const config = readSyncConfig(io.env);
     const synced = await sendSync(config, result.keys, io.fetchImpl);

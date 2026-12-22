@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readServerConfig } from "./config.js";
+import { readDatabaseConfig, readServerConfig } from "./config.js";
 
 const valid = {
   STILUS_SITE_ID: "00000000-0000-4000-8000-000000000001",
@@ -37,5 +37,19 @@ describe("readServerConfig", () => {
 
   it("rejects an empty site key", () => {
     expect(readServerConfig({ ...valid, STILUS_SITE_KEY: "" }).config).toBeNull();
+  });
+});
+
+describe("readDatabaseConfig", () => {
+  it("reads a Postgres URL", () => {
+    expect(readDatabaseConfig({ STILUS_DATABASE_URL: " postgres://u:p@db/site " })).toEqual({
+      databaseUrl: "postgres://u:p@db/site",
+    });
+    expect(readDatabaseConfig({ STILUS_DATABASE_URL: "postgresql://u:p@db/site" })).not.toBeNull();
+  });
+
+  it("ignores a missing or non-Postgres URL", () => {
+    expect(readDatabaseConfig({})).toBeNull();
+    expect(readDatabaseConfig({ STILUS_DATABASE_URL: "mysql://u:p@db/site" })).toBeNull();
   });
 });

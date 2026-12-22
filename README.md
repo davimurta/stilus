@@ -246,7 +246,8 @@ stilus migrate               # create or update the stilus tables in STILUS_DATA
 
 > **In progress (0.3.0):** texts and editors are moving from the central panel to each site's own
 > Postgres ([decision 0012](docs/decisions/0012-texts-in-the-site-database.md)). `stilus migrate`
-> already creates those tables; the SDK still uses the panel until the move is finished.
+> creates those tables, and with `STILUS_DATABASE_URL` set `<Text>` and `t()` already read from
+> them. Editing still goes through the panel until the move is finished.
 
 `sync` creates new keys with their default text, marks keys that left the code as orphan (kept
 with their history), never overwrites edited values, and refuses an empty scan. Run it in CI

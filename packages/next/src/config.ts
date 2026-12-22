@@ -53,3 +53,17 @@ export function readHandlerConfig(
     revalidateSecret: parsed.data.STILUS_REVALIDATE_SECRET,
   };
 }
+
+export type DatabaseConfig = { databaseUrl: string };
+
+/**
+ * The site's own database (0.3.0). When `STILUS_DATABASE_URL` is set it wins over the central
+ * panel settings above, which stay only until every site has moved.
+ */
+export function readDatabaseConfig(
+  env: Record<string, string | undefined> = process.env,
+): DatabaseConfig | null {
+  const url = env.STILUS_DATABASE_URL?.trim();
+  if (!url || !/^postgres(ql)?:\/\//.test(url)) return null;
+  return { databaseUrl: url };
+}

@@ -31,6 +31,16 @@ the cost, the uptime and the responsibility for every client's data alone.
 - The central panel is frozen. After the import tool exists and kmspelavida has moved, it is
   removed (0.3.0 breaks compatibility, which is acceptable in 0.x).
 
+## Reading (Phase 2)
+
+- The SDK reads only the edited texts in one query through `unstable_cache` (tag `stilus:texts`,
+  `revalidate: 3600`), the same model as the panel fetch of 0003. A failure throws inside the
+  cached function, so it is never cached, and the page renders the defaults (5 s timeout).
+- `STILUS_DATABASE_URL` wins over the panel settings while both modes exist. One client per URL is
+  kept on `globalThis`, so hot reloads do not open new pools.
+- Verified with `next build` on 16.4.6: the edited text is prerendered, and with the database down
+  the build still passes with the defaults.
+
 ## Environment
 
 - New: `STILUS_DATABASE_URL`, `STILUS_SECRET` (at least 32 random bytes, encrypts two-factor

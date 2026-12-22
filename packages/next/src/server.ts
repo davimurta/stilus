@@ -1,17 +1,23 @@
 import "server-only";
 import { cache } from "react";
-import { readServerConfig } from "./config.js";
+import { readDatabaseConfig, readServerConfig } from "./config.js";
+import { loadDatabaseTextMap } from "./database-texts.js";
 import { fetchTextMap, resolveText, type TextMap } from "./fetch-texts.js";
 
 let warnedAboutConfig = false;
 
 /** The site's text map, fetched once per request/revalidation (deduplicated with React.cache). */
 export const getTextMap = cache(async (): Promise<TextMap | null> => {
+  const database = readDatabaseConfig();
+  if (database) return loadDatabaseTextMap(database.databaseUrl);
+
   const { config, problem } = readServerConfig();
   if (!config) {
     if (!warnedAboutConfig) {
       warnedAboutConfig = true;
-      console.warn(`[stilus] Missing or invalid settings (${problem}). Using default texts.`);
+      console.warn(
+        `[stilus] Missing STILUS_DATABASE_URL or invalid panel settings (${problem}). Using default texts.`,
+      );
     }
     return null;
   }

@@ -322,6 +322,9 @@ importers:
       '@davimurta/stilus-shared':
         specifier: workspace:*
         version: link:../shared
+      '@davimurta/stilus-store':
+        specifier: workspace:*
+        version: link:../store
       server-only:
         specifier: 0.0.1
         version: 0.0.1

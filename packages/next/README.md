@@ -102,6 +102,20 @@ export async function generateMetadata() {
 
 ## How texts are fetched
 
+### From the site's own database (0.3.0, in progress)
+
+Set `STILUS_DATABASE_URL` (the site's Postgres, server-only) and run `stilus migrate`. When it is
+set, the SDK reads the texts straight from the `stilus` schema and ignores the panel settings.
+
+- One query for every edited text, deduplicated with `React.cache` and cached by Next
+  (`unstable_cache`) with the tag `stilus:texts` and `revalidate: 3600`, so pages stay static/ISR.
+- Texts nobody edited are not read: the default in the code wins.
+- Any failure (connection, 5 s timeout, tables missing) falls back to the defaults and is not
+  cached, so the next render tries again. Warnings never include the URL.
+- On serverless hosts use the pooled URL (Neon, Supabase); prepared statements are off.
+
+### From the central panel (until 0.3.0)
+
 - One request per render pass for the whole site map (`GET /api/v1/sites/{siteId}/texts`),
   deduplicated with `React.cache`.
 - Cached by Next (`force-cache`) with the tag `stilus:<siteId>` and `revalidate: 3600`, so pages

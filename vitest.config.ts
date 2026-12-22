@@ -44,7 +44,7 @@ export default defineConfig({
       },
       {
         // Integration tests of the site's own database (packages/store) against a real Postgres.
-        resolve: { alias },
+        resolve: { alias: { ...alias, "server-only": serverOnlyStub } },
         test: {
           name: "store-integration",
           include: ["packages/*/test/**/*.test.ts"],

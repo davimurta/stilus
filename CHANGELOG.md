@@ -7,6 +7,8 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
 
 - Store (new package): tables and migrations in the site's own Postgres (`stilus` schema).
 - CLI: `stilus migrate` creates or updates them from `STILUS_DATABASE_URL`.
+- SDK: with `STILUS_DATABASE_URL` set, `<Text>`, `t()` and `editableText()` read the texts from
+  the site's database (cache tag `stilus:texts`), falling back to the defaults on any failure.
 
 ## 0.2.0 (2026-11-29)
 

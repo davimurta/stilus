@@ -2,3 +2,4 @@ export { createClient, type ClientOptions, type Sql } from "./client.js";
 export { migrate, pendingMigrations } from "./migrate.js";
 export { MIGRATIONS, type Migration } from "./migrations.js";
 export { StoreNotMigratedError, readTextValues } from "./texts.js";
+export * from "./auth/index.js";

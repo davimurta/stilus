@@ -29,9 +29,6 @@ CREATE TABLE stilus.editors (
   totp_enabled_at timestamptz,
   -- Last accepted TOTP step: a code is never accepted twice.
   totp_last_step bigint,
-  failed_attempts integer NOT NULL DEFAULT 0,
-  lock_count integer NOT NULL DEFAULT 0,
-  locked_until timestamptz,
   last_login_at timestamptz,
   disabled_at timestamptz,
   password_changed_at timestamptz NOT NULL DEFAULT now(),
@@ -62,6 +59,8 @@ CREATE TABLE stilus.login_challenges (
   token_hash text PRIMARY KEY,
   editor_id uuid NOT NULL REFERENCES stilus.editors (id) ON DELETE CASCADE,
   attempts integer NOT NULL DEFAULT 0,
+  -- Encrypted like editors.totp_secret; set while the editor enrolls two factors.
+  pending_totp_secret text,
   expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -77,11 +76,14 @@ CREATE TABLE stilus.sessions (
 );
 CREATE INDEX sessions_editor_idx ON stilus.sessions (editor_id);
 
-CREATE TABLE stilus.ip_failures (
-  ip text PRIMARY KEY,
+-- Login failures by "email:<address>" and "ip:<address>". Kept for unknown emails too, so a lock
+-- never reveals whether an account exists.
+CREATE TABLE stilus.throttles (
+  key text PRIMARY KEY,
   failures integer NOT NULL DEFAULT 0,
   window_start timestamptz NOT NULL DEFAULT now(),
-  blocked_until timestamptz
+  lock_count integer NOT NULL DEFAULT 0,
+  locked_until timestamptz
 );
 
 CREATE TABLE stilus.activity (

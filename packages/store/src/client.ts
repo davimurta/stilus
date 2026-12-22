@@ -1,6 +1,8 @@
 import postgres from "postgres";
 
 export type Sql = postgres.Sql;
+/** A client or an open transaction: helpers that only run queries accept either. */
+export type Queryable = postgres.Sql | postgres.TransactionSql;
 
 export type ClientOptions = {
   /** Connections kept by this process. Default 5; serverless functions may want 1. */

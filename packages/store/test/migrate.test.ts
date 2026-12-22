@@ -28,13 +28,13 @@ describe("migrate", () => {
     expect(await tables()).toEqual([
       "activity",
       "editors",
-      "ip_failures",
       "login_challenges",
       "recovery_codes",
       "schema_migrations",
       "sessions",
       "text_versions",
       "texts",
+      "throttles",
     ]);
     expect(await pendingMigrations(sql)).toEqual([]);
   });

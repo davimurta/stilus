@@ -1,0 +1,3 @@
+export { createClient, type ClientOptions, type Sql } from "./client.js";
+export { migrate, pendingMigrations } from "./migrate.js";
+export { MIGRATIONS, type Migration } from "./migrations.js";

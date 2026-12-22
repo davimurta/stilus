@@ -156,14 +156,14 @@ version gets a provenance statement linking it to the commit that built it.
 
 ### One-time setup on npmjs.com
 
-For each of the three packages: **Settings → Trusted publishing → GitHub Actions**, with
+For each of the four packages (`@davimurta/stilus-store` is new in 0.3.0): **Settings → Trusted publishing → GitHub Actions**, with
 organization or user `davimurta`, repository `stilus`, workflow filename `release.yml`
 (environment empty). Then, under **Publishing access**, choose "Require two-factor
 authentication and disallow tokens" so only the workflow can publish.
 
 ### Releasing a version
 
-1. On `develop`: bump `version` in the three `packages/*/package.json` to the same number and add
+1. On `develop`: bump `version` in the four `packages/*/package.json` to the same number and add
    an entry to `CHANGELOG.md`. Commit as `chore(release): x.y.z`.
 2. Merge into `main`, then tag that commit and push the tag:
 

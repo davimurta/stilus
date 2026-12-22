@@ -8,6 +8,7 @@ Finds the editable texts of a Next.js site and syncs them with the central Stilu
 stilus init [dir]            # add the route, the /editar page and .env.example
 stilus scan [dir] [--json]   # list the texts found in the code
 stilus sync [dir]            # scan, then POST the keys to the central API
+stilus migrate               # create or update the stilus tables in STILUS_DATABASE_URL
 ```
 
 `dir` defaults to the current directory. `node_modules`, build output (`.next`, `dist`, `build`,

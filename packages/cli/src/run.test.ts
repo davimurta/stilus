@@ -124,3 +124,19 @@ describe("stilus sync", () => {
     expect(t.err.at(-1)).toBe("Sync failed (401): Missing or invalid site API key.");
   });
 });
+
+describe("stilus migrate", () => {
+  it("explains a missing STILUS_DATABASE_URL", async () => {
+    const t = io(undefined, {});
+    expect(await run(["migrate"], t.io)).toBe(1);
+    expect(t.err).toEqual([
+      "Missing STILUS_DATABASE_URL (the site's Postgres, in .env.local or the environment).",
+    ]);
+  });
+
+  it("refuses a URL that is not Postgres", async () => {
+    const t = io(undefined, { STILUS_DATABASE_URL: "mysql://u:p@h/db" });
+    expect(await run(["migrate"], t.io)).toBe(1);
+    expect(t.err[0]).toMatch(/postgres:\/\//);
+  });
+});

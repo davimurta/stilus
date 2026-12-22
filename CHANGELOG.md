@@ -1,7 +1,12 @@
 # Changelog
 
-The three npm packages (`@davimurta/stilus-next`, `@davimurta/stilus`, `@davimurta/stilus-shared`)
-share one version number.
+The npm packages (`@davimurta/stilus-next`, `@davimurta/stilus`, `@davimurta/stilus-shared` and,
+from 0.3.0, `@davimurta/stilus-store`) share one version number.
+
+## Unreleased
+
+- Store (new package): tables and migrations in the site's own Postgres (`stilus` schema).
+- CLI: `stilus migrate` creates or updates them from `STILUS_DATABASE_URL`.
 
 ## 0.2.0 (2026-11-29)
 

@@ -17,8 +17,7 @@ the cost, the uptime and the responsibility for every client's data alone.
 - Tables live in a separate **`stilus` schema**, so an existing database of the site can be reused
   without clashing with its tables.
 - A new package, **`@davimurta/stilus-store`**, holds the schema, the migrations and the queries.
-  It uses the `postgres` driver and plain SQL (no ORM in the client's bundle), is server-only, and
-  is shared by the SDK and the CLI.
+  It uses the `postgres` driver and plain SQL (no ORM in the client's site) and is shared by the SDK and the CLI.
 - Migrations are plain SQL kept in code, applied in order by `stilus migrate` inside one
   transaction under an advisory lock, and recorded in `stilus.schema_migrations`.
 - Connections: at most 5 per process and `prepare: false` by default, so transaction-mode poolers
@@ -43,7 +42,8 @@ the cost, the uptime and the responsibility for every client's data alone.
 
 - If the database is down, pages keep the cached texts or the defaults from the code; they never
   fail to render.
-- The database URL is a secret on the site's server. The store imports `server-only` and a test
-  checks that it never reaches the browser bundle.
+- The database URL is a secret on the site's server. The store cannot import `server-only` (the CLI
+  runs it in plain Node, where that package throws), so the SDK's server entry imports it and a
+  test checks that the store never reaches the browser bundle.
 - There is no central view of all sites. A read-only dashboard over several databases can be added
   later without keeping any data.

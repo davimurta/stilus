@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@davimurta/stilus-shared": "workspace:*",
+    "@davimurta/stilus-store": "workspace:*",
     "typescript": "6.0.3",
     "zod": "4.6.7"
   },

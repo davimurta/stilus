@@ -1,0 +1,36 @@
+{
+  "name": "@davimurta/stilus-store",
+  "version": "0.2.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "prepublishOnly": "pnpm run build"
+  },
+  "dependencies": {
+    "postgres": "4.1.1"
+  },
+  "description": "Stilus storage (internal): schema, migrations and queries for the site's own Postgres.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davimurta/stilus.git",
+    "directory": "packages/store"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

@@ -76,10 +76,11 @@ Visitors never download the editor: it is loaded only when the editor cookie is 
 | [`@davimurta/stilus-next`](packages/next/README.md)      | SDK for Next.js: `<Text>`, `t()`, route handlers, loader, login    |
 | [`@davimurta/stilus`](packages/cli/README.md)            | CLI (`stilus`): `init`, `scan`, `sync`                             |
 | [`@davimurta/stilus-shared`](packages/shared)            | Internal schemas shared by the SDK, the CLI and the panel          |
+| [`@davimurta/stilus-store`](packages/store/README.md)    | Internal: tables and migrations in the site's own Postgres         |
 | [`apps/panel`](apps/panel/README.md) (not published)     | Central service: REST API, admin panel, admin commands, migrations |
 | [`apps/example-site`](apps/example-site) (not published) | Next.js site used to develop and test the SDK end to end           |
 
-The three npm packages share one version number. See [CHANGELOG.md](CHANGELOG.md).
+The four npm packages share one version number. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start: add Stilus to a site
 
@@ -240,7 +241,12 @@ The REST API (`/api/v1`) is documented in the [panel README](apps/panel/README.m
 stilus init [dir]            # add the route, the /editar page and .env.example
 stilus scan [dir] [--json]   # list the texts found in the code
 stilus sync [dir]            # scan, then register the keys on the panel
+stilus migrate               # create or update the stilus tables in STILUS_DATABASE_URL
 ```
+
+> **In progress (0.3.0):** texts and editors are moving from the central panel to each site's own
+> Postgres ([decision 0012](docs/decisions/0012-texts-in-the-site-database.md)). `stilus migrate`
+> already creates those tables; the SDK still uses the panel until the move is finished.
 
 `sync` creates new keys with their default text, marks keys that left the code as orphan (kept
 with their history), never overwrites edited values, and refuses an empty scan. Run it in CI
@@ -331,6 +337,7 @@ packages/
   next/           @davimurta/stilus-next: SDK
   cli/            @davimurta/stilus: CLI
   shared/         @davimurta/stilus-shared: shared schemas
+  store/          @davimurta/stilus-store: tables and migrations in the site's own Postgres
 docs/
   decisions/      Short architecture decision records
   deploy.md       Deploy guide
@@ -363,7 +370,7 @@ The first e2e run needs a browser: `pnpm exec playwright install chromium`.
 
 ## Releases
 
-Bump the three package versions on `develop`, update `CHANGELOG.md`, merge into `main` and push a
+Bump the four package versions on `develop`, update `CHANGELOG.md`, merge into `main` and push a
 `vX.Y.Z` tag. The **Release** workflow checks, builds and publishes to npm with trusted publishing
 and provenance (no npm token). Full steps: [docs/deploy.md](docs/deploy.md#publishing-the-packages).
 

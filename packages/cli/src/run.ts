@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { LAYOUT_INSTRUCTIONS, NEXT_STEPS, initProject } from "./init.js";
+import { runMigrate } from "./migrate.js";
 import { scanProject, type ScanProblem } from "./scan.js";
 import { readSyncConfig, sendSync } from "./sync.js";
 
@@ -15,6 +16,7 @@ const USAGE = `Usage:
   stilus init [dir]            Add the Stilus route, the /editar page and .env.example
   stilus scan [dir] [--json]   List the editable texts found in the code
   stilus sync [dir]            Scan and send the keys to the central API (needs STILUS_* env)
+  stilus migrate               Create or update the Stilus tables (needs STILUS_DATABASE_URL)
 
 dir defaults to the current directory.`;
 
@@ -25,6 +27,8 @@ const format = (problem: ScanProblem) =>
 export async function run(args: string[], io: Io): Promise<number> {
   const [command, ...rest] = args;
   const json = rest.includes("--json");
+  if (command === "migrate") return runMigrate(io);
+
   const directory = resolve(rest.find((arg) => !arg.startsWith("--")) ?? ".");
 
   if (command !== "scan" && command !== "sync" && command !== "init") {

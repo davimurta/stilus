@@ -21,12 +21,13 @@ async function withSchema<T>(query: () => Promise<T>): Promise<T> {
 
 /**
  * The edited texts, by key. Texts nobody edited are left out, so the default written in the code
- * wins even if it changed since the last sync.
+ * wins even if it changed since the last sync. Orphans (gone from the code) are left out too.
  */
 export async function readTextValues(sql: Sql): Promise<Record<string, string>> {
   const rows = await withSchema(
     () => sql<{ key: string; value: string }[]>`
-      SELECT key, value FROM stilus.texts WHERE value IS NOT NULL ORDER BY key`,
+      SELECT key, value FROM stilus.texts
+      WHERE value IS NOT NULL AND orphaned_at IS NULL ORDER BY key`,
   );
   return Object.fromEntries(rows.map((row) => [row.key, row.value]));
 }

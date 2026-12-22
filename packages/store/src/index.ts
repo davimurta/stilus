@@ -11,3 +11,4 @@ export {
   type EditError,
   type EditResult,
 } from "./edits.js";
+export { syncTexts, type StoreSyncKey, type StoreSyncResult } from "./sync.js";

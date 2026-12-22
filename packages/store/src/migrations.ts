@@ -11,6 +11,8 @@ CREATE TABLE stilus.texts (
   -- NULL while nobody has edited the text: the default from the code is shown.
   value text,
   description text,
+  -- First segment of the key unless the code says otherwise; groups texts in the site's menu.
+  page text,
   multiline boolean NOT NULL DEFAULT false,
   max_length integer CHECK (max_length > 0),
   orphaned_at timestamptz,

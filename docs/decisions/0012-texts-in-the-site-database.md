@@ -1,0 +1,49 @@
+# 0012. Texts in the site's own database
+
+Date: 2026-12-22
+Status: accepted
+
+## Context
+
+Until 0.2.0 every site reads and writes its texts through the central panel (`apps/panel`), which
+keeps all of them in one Postgres. One person running Stilus for many client sites would carry
+the cost, the uptime and the responsibility for every client's data alone.
+
+## Decision
+
+- Each site keeps its texts in **its own Postgres**, given by `STILUS_DATABASE_URL`. The SDK reads
+  and writes it directly from the server. The client pays for the database (a free Neon or Supabase
+  plan is enough) and owns the data.
+- Tables live in a separate **`stilus` schema**, so an existing database of the site can be reused
+  without clashing with its tables.
+- A new package, **`@davimurta/stilus-store`**, holds the schema, the migrations and the queries.
+  It uses the `postgres` driver and plain SQL (no ORM in the client's bundle), is server-only, and
+  is shared by the SDK and the CLI.
+- Migrations are plain SQL kept in code, applied in order by `stilus migrate` inside one
+  transaction under an advisory lock, and recorded in `stilus.schema_migrations`.
+- Connections: at most 5 per process and `prepare: false` by default, so transaction-mode poolers
+  (Supabase, Neon, PgBouncer) work. Serverless hosts should use the pooled URL.
+- Saving a text revalidates the cache tag **in the same process**: no webhook, no signature and no
+  background retries (0011) are needed any more.
+- Editors, sessions and two-factor secrets live in the same database (see 0013). Management (texts,
+  history, editors, password) moves into the site, in a menu of the editor bar.
+- Postgres only for now. SQLite does not survive on serverless disks; other databases can be added
+  behind the same functions later.
+- The central panel is frozen. After the import tool exists and kmspelavida has moved, it is
+  removed (0.3.0 breaks compatibility, which is acceptable in 0.x).
+
+## Environment
+
+- New: `STILUS_DATABASE_URL`, `STILUS_SECRET` (at least 32 random bytes, encrypts two-factor
+  secrets).
+- Dropped once the panel is gone: `STILUS_API_URL`, `STILUS_SITE_ID`, `STILUS_SITE_KEY`,
+  `STILUS_REVALIDATE_SECRET`.
+
+## Consequences
+
+- If the database is down, pages keep the cached texts or the defaults from the code; they never
+  fail to render.
+- The database URL is a secret on the site's server. The store imports `server-only` and a test
+  checks that it never reaches the browser bundle.
+- There is no central view of all sites. A read-only dashboard over several databases can be added
+  later without keeping any data.

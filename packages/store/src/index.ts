@@ -12,3 +12,10 @@ export {
   type EditResult,
 } from "./edits.js";
 export { syncTexts, type StoreSyncKey, type StoreSyncResult } from "./sync.js";
+export {
+  listTexts,
+  restoreVersion,
+  textHistory,
+  type TextEntry,
+  type VersionEntry,
+} from "./menu-texts.js";

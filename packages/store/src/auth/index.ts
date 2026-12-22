@@ -46,3 +46,20 @@ export {
 } from "./password-policy.js";
 export { EMAIL_LIMIT, IP_LIMIT } from "./throttle.js";
 export { totpCode, totpStep } from "./totp.js";
+export {
+  changePassword,
+  confirmPassword,
+  getAccount,
+  inviteEditor,
+  listManagedEditors,
+  recentActivity,
+  regenerateRecoveryCodes,
+  resetOtherEditor,
+  setEditorDisabled,
+  unlockEditor,
+  type AccountSummary,
+  type ActivityEntry,
+  type ConfirmError,
+  type ManageError,
+  type ManagedEditor,
+} from "./account.js";

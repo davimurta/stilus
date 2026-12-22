@@ -31,12 +31,16 @@ function serialize(
   request: Request,
   name: string,
   value: string,
-  { httpOnly, maxAge }: { httpOnly: boolean; maxAge: number },
+  {
+    httpOnly,
+    maxAge,
+    sameSite = "Lax",
+  }: { httpOnly: boolean; maxAge: number; sameSite?: "Lax" | "Strict" },
 ): string {
   const parts = [
     `${name}=${encodeURIComponent(value)}`,
     "Path=/",
-    "SameSite=Lax",
+    `SameSite=${sameSite}`,
     `Max-Age=${maxAge}`,
   ];
   if (httpOnly) parts.push("HttpOnly");
@@ -55,5 +59,63 @@ export function clearedCookies(request: Request): string[] {
   return [
     serialize(request, SESSION_COOKIE, "", { httpOnly: true, maxAge: 0 }),
     serialize(request, EDIT_FLAG_COOKIE, "", { httpOnly: false, maxAge: 0 }),
+  ];
+}
+
+// Site database mode (0.3.0): see docs/decisions/0013-editor-login-security.md.
+
+/** 24 hours, the absolute session limit. */
+export const DATABASE_SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
+export const CHALLENGE_MAX_AGE_SECONDS = 5 * 60;
+
+/**
+ * `__Host-` cookies are bound to the exact host, https and Path=/, so a subdomain or plain http
+ * can never set or read them. Local http development uses the bare name.
+ */
+export function hostCookieName(request: Request, base: string): string {
+  return isHttps(request) ? `__Host-${base}` : base;
+}
+
+export const sessionCookieName = (request: Request) => hostCookieName(request, "stilus_session");
+export const challengeCookieName = (request: Request) =>
+  hostCookieName(request, "stilus_challenge");
+
+export function challengeCookie(request: Request, token: string): string {
+  return serialize(request, challengeCookieName(request), token, {
+    httpOnly: true,
+    maxAge: CHALLENGE_MAX_AGE_SECONDS,
+    sameSite: "Strict",
+  });
+}
+
+export function clearedChallengeCookie(request: Request): string {
+  return serialize(request, challengeCookieName(request), "", {
+    httpOnly: true,
+    maxAge: 0,
+    sameSite: "Strict",
+  });
+}
+
+export function databaseSessionCookies(request: Request, token: string, maxAge: number): string[] {
+  return [
+    serialize(request, sessionCookieName(request), token, {
+      httpOnly: true,
+      maxAge,
+      sameSite: "Strict",
+    }),
+    serialize(request, EDIT_FLAG_COOKIE, "1", { httpOnly: false, maxAge }),
+    clearedChallengeCookie(request),
+  ];
+}
+
+export function clearedDatabaseCookies(request: Request): string[] {
+  return [
+    serialize(request, sessionCookieName(request), "", {
+      httpOnly: true,
+      maxAge: 0,
+      sameSite: "Strict",
+    }),
+    serialize(request, EDIT_FLAG_COOKIE, "", { httpOnly: false, maxAge: 0 }),
+    clearedChallengeCookie(request),
   ];
 }

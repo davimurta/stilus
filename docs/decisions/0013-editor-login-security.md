@@ -49,6 +49,10 @@ used as an attack.
 - Per IP: 30 failures in 15 minutes block that IP for 15 minutes. IPs come from the host's proxy
   headers, so this layer is best-effort; the per-email lock and the second factor are the real
   defence.
+- Locks live in `stilus.throttles`, keyed `email:<address>` and `ip:<address>`, and unknown emails
+  are counted too, so a lock never reveals whether an account exists. A correct password does not
+  clear the email counter (only a full login does), so re-entering a known password never buys
+  more code guesses.
 - Known trade-off: anyone can lock an account by failing on purpose. The lock is temporary, the
   owner can unlock it, and with two factors guessing the password is not enough anyway.
 
@@ -78,6 +82,18 @@ used as an attack.
 - Lost access with no owner to help: the developer runs
   `stilus editor reset --email` with the database URL, which only the developer and the host have.
 - Email recovery is not built now; it can be added later as an option.
+
+## Implementation notes (Phase 3)
+
+- The QR code is encoded on the server with `uqr` (no dependencies) and sent as rows of modules;
+  the form draws them as one SVG path, so no markup crosses the wire.
+- The flow is `login` (challenge cookie, 5 minutes, `SameSite=Strict`), `login/enroll` (first
+  login), `login/verify` (code and, when the password is temporary, the new one) and `logout`.
+- The temporary passwords printed by `stilus editor` have about 99 bits
+  (`xxxxx-xxxxx-xxxxx-xxxxx`, no look-alike characters).
+- Tests cover RFC 6238 vectors, replayed codes, recovery codes used twice, expired challenges,
+  locks for known and unknown emails, IP locks, idle and absolute session limits, and that no
+  password, token, key or recovery code is stored in clear.
 
 ## Consequences
 

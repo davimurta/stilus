@@ -125,6 +125,31 @@ set, the SDK reads the texts straight from the `stilus` schema and ignores the p
 
 ## Route handlers
 
+### With the site's own database (0.3.0, in progress)
+
+Needs `STILUS_DATABASE_URL` and `STILUS_SECRET` (at least 32 random characters; it encrypts the
+authenticator keys). Every editor uses two factors; see
+[decision 0013](../../docs/decisions/0013-editor-login-security.md).
+
+| Route                           | What it does                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/stilus/login`        | `{ email, password }`; opens a 5-minute challenge (`stilus_challenge` cookie) |
+| `POST /api/stilus/login/enroll` | First login: the authenticator key and its QR code                            |
+| `POST /api/stilus/login/verify` | `{ code, newPassword? }`; opens the session, returns recovery codes once      |
+| `POST /api/stilus/session`      | The logged-in editor, or 401                                                  |
+| `POST /api/stilus/logout`       | Ends the session and clears the cookies                                       |
+
+- Only `POST` with a JSON body and the site's own `Origin`; answers are `no-store`.
+- The session cookie is `__Host-stilus_session` over https (`HttpOnly`, `Secure`,
+  `SameSite=Strict`), valid 2 hours idle and 24 hours at most. Only its hash is stored.
+- Wrong passwords and unknown emails get the same answer. 5 failures (password or code) lock the
+  email for 15 minutes, doubling up to 24 hours; 30 failures lock the IP.
+- `<LoginForm>` walks through every step: password, QR code (first login, with a new password
+  when it is temporary), code (or a recovery code), and the recovery codes to save.
+- Create the first editor with `stilus editor add --email … --role owner`.
+
+### With the central panel (until 0.3.0)
+
 | Route                         | What it does                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------- |
 | `POST /api/stilus/login`      | Relays `{ email, password }`; sets `stilus_session` (httpOnly) and `stilus_edit=1` |

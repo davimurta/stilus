@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { LAYOUT_INSTRUCTIONS, NEXT_STEPS, initProject } from "./init.js";
+import { runEditor } from "./editor.js";
 import { runMigrate } from "./migrate.js";
 import { scanProject, type ScanProblem } from "./scan.js";
 import { readSyncConfig, sendSync } from "./sync.js";
@@ -17,6 +18,11 @@ const USAGE = `Usage:
   stilus scan [dir] [--json]   List the editable texts found in the code
   stilus sync [dir]            Scan and send the keys to the central API (needs STILUS_* env)
   stilus migrate               Create or update the Stilus tables (needs STILUS_DATABASE_URL)
+  stilus editor add --email <email> [--role owner|editor]
+                               Create an editor and print a temporary password (shown once)
+  stilus editor reset --email <email> [--two-factor]
+                               New temporary password; --two-factor also removes the authenticator
+  stilus editor list           List the editors
 
 dir defaults to the current directory.`;
 
@@ -28,6 +34,7 @@ export async function run(args: string[], io: Io): Promise<number> {
   const [command, ...rest] = args;
   const json = rest.includes("--json");
   if (command === "migrate") return runMigrate(io);
+  if (command === "editor") return runEditor(rest, io);
 
   const directory = resolve(rest.find((arg) => !arg.startsWith("--")) ?? ".");
 

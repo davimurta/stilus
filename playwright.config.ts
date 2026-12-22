@@ -2,15 +2,18 @@ import { defineConfig, devices } from "@playwright/test";
 import {
   BETTER_AUTH_SECRET,
   EMAIL_OUTBOX,
+  DB_SITE_PORT,
   DEAD_API_PORT,
   E2E_DATABASE_URL,
   OFFLINE_SITE_PORT,
   PANEL_PORT,
   PANEL_URL,
   REVALIDATE_SECRET,
+  SITE_DATABASE_URL,
   SITE_ID,
   SITE_KEY,
   SITE_PORT,
+  SITE_SECRET,
   SITE_URL,
 } from "./e2e/support/env";
 
@@ -72,6 +75,23 @@ export default defineConfig({
         ...siteEnv,
         STILUS_API_URL: `http://127.0.0.1:${DEAD_API_PORT}`,
         EXAMPLE_SITE_DIST_DIR: ".next-e2e-offline",
+      },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Texts and editors in the site's own Postgres (0.3.0): no panel settings at all.
+      name: "site-db",
+      command:
+        `tsx e2e/support/prepare-site-db.ts && ` +
+        `tsx e2e/support/clear-fetch-cache.ts .next-e2e-db && ` +
+        `pnpm --filter example-site exec next build && ` +
+        `pnpm --filter example-site exec next start --port ${DB_SITE_PORT}`,
+      url: `http://localhost:${DB_SITE_PORT}`,
+      env: {
+        STILUS_DATABASE_URL: SITE_DATABASE_URL,
+        STILUS_SECRET: SITE_SECRET,
+        EXAMPLE_SITE_DIST_DIR: ".next-e2e-db",
       },
       reuseExistingServer: false,
       timeout: 180_000,

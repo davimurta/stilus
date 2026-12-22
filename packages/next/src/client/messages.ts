@@ -10,6 +10,33 @@ export const messages = {
   submitting: "Entrando…",
   genericError: "Não foi possível entrar. Tente novamente.",
 
+  twoFactorTitle: "Verificação em duas etapas",
+  enrollSubtitle:
+    "Para proteger o site, toda conta usa um app autenticador (Google Authenticator, Microsoft Authenticator, 1Password, Authy…). Escaneie o QR code com ele.",
+  verifySubtitle: "Digite o código de 6 dígitos que aparece no seu app autenticador.",
+  qrLabel: "QR code para o app autenticador",
+  manualKey: "Não consegue escanear? Digite esta chave no app:",
+  code: "Código do app",
+  codeHint: "Perdeu o celular? Digite um dos seus códigos de recuperação.",
+  newPasswordIntro: "Esta é sua primeira entrada ou sua senha foi redefinida: crie uma senha nova.",
+  newPassword: "Nova senha",
+  newPasswordHint: "Pelo menos 12 caracteres. Uma frase é mais fácil de lembrar.",
+  repeatPassword: "Repita a nova senha",
+  passwordsDiffer: "As senhas não são iguais.",
+  confirm: "Confirmar",
+  confirming: "Confirmando…",
+  back: "Voltar",
+  loadingQr: "Gerando QR code…",
+
+  recoveryTitle: "Guarde seus códigos de recuperação",
+  recoverySubtitle:
+    "Se perder o acesso ao app autenticador, cada código permite uma entrada. Eles não serão mostrados de novo.",
+  copyCodes: "Copiar",
+  copied: "Copiado",
+  downloadCodes: "Baixar .txt",
+  savedCodes: "Guardei os códigos em um lugar seguro",
+  continue: "Continuar",
+
   toolbarLabel: "Edição de textos",
   editOn: "Edição ligada",
   editOff: "Edição desligada",

@@ -54,5 +54,34 @@ export const LOGIN_STYLES = `
 .stilus-login__links { margin: 0; font-size: 14px; text-align: center; }
 .stilus-login__link { color: #2f5d50; text-decoration: underline; text-underline-offset: 2px; }
 .stilus-login__link:hover { color: #264c41; }
+.stilus-login__group { display: grid; gap: 6px; }
+.stilus-login__hint { margin: 0; font-size: 13px; font-weight: 400; color: #5f6368; }
+.stilus-login__qr { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.stilus-login__qr-image {
+  display: block; width: 184px; height: 184px; padding: 8px; background: #fff;
+  border: 1px solid #e6e4dc; border-radius: 12px;
+}
+.stilus-login__key {
+  display: block; padding: 8px 10px; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em; word-break: break-all; color: #1d1d1f; background: #f4f3ee; border-radius: 8px;
+}
+.stilus-login__codes {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 0; padding: 14px 16px 14px 36px;
+  font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1d1d1f;
+  background: #f4f3ee; border-radius: 10px;
+}
+.stilus-login__codes code { font: inherit; }
+.stilus-login__row { display: flex; gap: 8px; }
+.stilus-login__secondary {
+  flex: 1; height: 40px; margin: 0; padding: 0 12px; font-family: inherit; font-size: 14px; font-weight: 600;
+  color: #2f5d50; background: #fff; border: 1px solid #c9d6d1; border-radius: 10px; cursor: pointer;
+}
+.stilus-login__secondary:hover { background: #f1f6f4; }
+.stilus-login__check { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 14px; color: #1d1d1f; }
+.stilus-login__check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #2f5d50; }
+.stilus-login__link-button {
+  margin: 0; padding: 0; font: inherit; color: #2f5d50; background: none; border: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
 .stilus-login__footer { margin: 0; font-size: 12px; text-align: center; color: #8a8d91; }
 `;

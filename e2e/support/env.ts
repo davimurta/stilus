@@ -5,6 +5,8 @@ import { join } from "node:path";
 export const PANEL_PORT = 3200;
 export const SITE_PORT = 3100;
 export const OFFLINE_SITE_PORT = 3101;
+/** The example site with its own database (0.3.0): no panel involved. */
+export const DB_SITE_PORT = 3102;
 /** Nothing listens here: the "offline" site build points its API URL at it. */
 export const DEAD_API_PORT = 3999;
 
@@ -35,3 +37,10 @@ export const API_TEXTS = {
   "contact.title": "Contato, pela API",
   "home.features.free-quote.body": "<script>window.__stilusXss = true</script><b>sem custo</b>",
 } as const;
+
+export const DB_SITE_URL = `http://localhost:${DB_SITE_PORT}`;
+export const SITE_DATABASE_URL =
+  process.env.E2E_SITE_DATABASE_URL ?? "postgres://stilus:stilus@localhost:54329/stilus_e2e_site";
+export const SITE_SECRET = "e2e-only-stilus-secret-00000000000000000";
+/** Stored in the site's own database before the build. */
+export const SITE_DB_TITLE = "Título que veio do banco do site";

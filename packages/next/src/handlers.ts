@@ -1,7 +1,8 @@
 import { SIGNATURE_HEADER, textKeySchema, verifyWebhook } from "@davimurta/stilus-shared";
 import { revalidateTag } from "next/cache.js";
 import { z } from "zod";
-import { readHandlerConfig, type HandlerConfig } from "./config.js";
+import { readAuthConfig, readHandlerConfig, type HandlerConfig } from "./config.js";
+import { handleDatabaseAuth, type DatabaseRouteOptions } from "./database-auth.js";
 import { SESSION_COOKIE, clearedCookies, readCookie, sessionCookies } from "./cookies.js";
 import { siteCacheTag } from "./fetch-texts.js";
 
@@ -14,6 +15,8 @@ export type StilusHandlerOptions = {
   fetchImpl?: typeof fetch;
   revalidate?: (tag: string) => void;
   env?: Record<string, string | undefined>;
+  /** Site database mode only; for tests. */
+  database?: DatabaseRouteOptions;
 };
 
 function json(body: unknown, status = 200, cookies: string[] = []): Response {
@@ -176,9 +179,38 @@ export function createStilusHandlers(options: StilusHandlerOptions = {}) {
     return json({ revalidated: true });
   }
 
+  /** Site database mode (0.3.0): login with two factors against the site's own Postgres. */
+  async function databasePOST(request: Request, action: string): Promise<Response> {
+    const auth = readAuthConfig(options.env ?? process.env);
+    if (!auth?.config) {
+      return error(503, "not_configured", "Stilus não está configurado neste site.");
+    }
+    if (!isSameOrigin(request)) return error(403, "forbidden_origin", "Origem não permitida.");
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+      return error(415, "unsupported_media_type", "Envie JSON.");
+    }
+    try {
+      const response = await handleDatabaseAuth(action, request, auth.config, options.database);
+      if (response) return response;
+      if (action === "save" || action === "undo") {
+        return error(501, "not_implemented", "Edição pelo banco do site chega na próxima versão.");
+      }
+      return error(404, "not_found", "Rota não encontrada.");
+    } catch (cause) {
+      console.error(
+        "[stilus] Database route failed:",
+        cause instanceof Error ? cause.message : cause,
+      );
+      return error(503, "database_unavailable", "Banco de dados indisponível. Tente novamente.");
+    }
+  }
+
   async function POST(request: Request, context: RouteContext): Promise<Response> {
     const action = (await context.params).stilus?.join("/") ?? "";
-    const config = readHandlerConfig(options.env ?? process.env);
+    const env = options.env ?? process.env;
+    if (readAuthConfig(env)) return databasePOST(request, action);
+
+    const config = readHandlerConfig(env);
     if (!config) return error(503, "not_configured", "Stilus não está configurado neste site.");
 
     if (action === "revalidate") return revalidateWebhook(request, config);

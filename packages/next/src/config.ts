@@ -67,3 +67,18 @@ export function readDatabaseConfig(
   if (!url || !/^postgres(ql)?:\/\//.test(url)) return null;
   return { databaseUrl: url };
 }
+
+export type AuthConfig = DatabaseConfig & { secret: string };
+
+/** `STILUS_SECRET` encrypts two-factor keys; at least 32 characters. */
+export function readAuthConfig(
+  env: Record<string, string | undefined> = process.env,
+): { config: AuthConfig; problem: null } | { config: null; problem: string } | null {
+  const database = readDatabaseConfig(env);
+  if (!database) return null;
+  const secret = env.STILUS_SECRET ?? "";
+  if (secret.length < 32) {
+    return { config: null, problem: "STILUS_SECRET is missing or shorter than 32 characters." };
+  }
+  return { config: { ...database, secret }, problem: null };
+}

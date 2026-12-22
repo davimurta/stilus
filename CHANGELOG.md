@@ -9,6 +9,10 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
 - CLI: `stilus migrate` creates or updates them from `STILUS_DATABASE_URL`.
 - SDK: with `STILUS_DATABASE_URL` set, `<Text>`, `t()` and `editableText()` read the texts from
   the site's database (cache tag `stilus:texts`), falling back to the defaults on any failure.
+- SDK: editor login against the site's database with mandatory two factors (TOTP with QR code,
+  recovery codes), scrypt passwords, email and IP locks, `__Host-` strict session cookies.
+  `<LoginForm>` walks through every step. Needs `STILUS_SECRET`.
+- CLI: `stilus editor add|reset|list`.
 
 ## 0.2.0 (2026-11-29)
 

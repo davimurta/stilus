@@ -9,10 +9,26 @@ stilus init [dir]            # add the route, the /editar page and .env.example
 stilus scan [dir] [--json]   # list the texts found in the code
 stilus sync [dir]            # scan, then POST the keys to the central API
 stilus migrate               # create or update the stilus tables in STILUS_DATABASE_URL
+stilus editor add --email <email> [--role owner|editor]
+stilus editor reset --email <email> [--two-factor]
+stilus editor list
 ```
 
 `dir` defaults to the current directory. `node_modules`, build output (`.next`, `dist`, `build`,
 `out`) and hidden folders are skipped.
+
+## Editors (site database)
+
+`stilus editor` manages who can edit, in the site's own database (`STILUS_DATABASE_URL`):
+
+- `add` creates an editor and prints a **temporary password, shown once**. Send it privately. At
+  the first login the editor sets a new password and an authenticator app (two factors are
+  mandatory) and saves 10 recovery codes.
+- `reset` prints a new temporary password and ends the editor's sessions. The authenticator is
+  kept, unless `--two-factor` is given (lost phone and no recovery code left).
+- `list` shows each editor's role, two-factor state and last login. No secrets.
+
+The owner will also manage editors from the site itself; the CLI is the last resort.
 
 ## Init
 

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LoginForm, safePath } from "./login-form.js";
+import { LoginForm, LoginView, safePath } from "./login-form.js";
+import { QrCode, groupKey, recoveryFile } from "./two-factor.js";
 
 describe("LoginForm", () => {
   it("renders a self-contained, styled login page by default", () => {
@@ -57,5 +58,88 @@ describe("safePath", () => {
     expect(safePath(undefined)).toBe("/");
     expect(safePath("https://evil.example")).toBe("/");
     expect(safePath("//evil.example")).toBe("/");
+  });
+});
+
+const enrollment = {
+  secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+  qr: ["101", "010", "111"],
+  email: "a@b.co",
+};
+
+describe("two-factor step", () => {
+  it("shows the QR code, the grouped key and a one-time-code field when enrolling", () => {
+    const html = renderToStaticMarkup(
+      <LoginView
+        step={{ name: "two-factor", mode: "enroll", mustChangePassword: false, enrollment }}
+      />,
+    );
+    expect(html).toContain("Verificação em duas etapas");
+    expect(html).toContain('role="img" aria-label="QR code para o app autenticador"');
+    expect(html).toContain("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP");
+    expect(html).toMatch(/<input[^>]*autoComplete="one-time-code"[^>]*name="code"/);
+    expect(html).not.toContain('name="newPassword"');
+    expect(html).toContain(">Voltar</button>");
+  });
+
+  it("waits for the QR code before allowing a confirmation", () => {
+    const html = renderToStaticMarkup(
+      <LoginView
+        step={{ name: "two-factor", mode: "enroll", mustChangePassword: false, enrollment: null }}
+      />,
+    );
+    expect(html).toContain("Gerando QR code…");
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
+  });
+
+  it("asks for a new password twice when required", () => {
+    const html = renderToStaticMarkup(
+      <LoginView
+        step={{ name: "two-factor", mode: "verify", mustChangePassword: true, enrollment: null }}
+      />,
+    );
+    expect(html).toMatch(
+      /type="password"[^>]*autoComplete="new-password"[^>]*minLength="12"[^>]*name="newPassword"/,
+    );
+    expect(html).toContain('name="repeatPassword"');
+  });
+
+  it("accepts a recovery code when verifying, without a QR code", () => {
+    const html = renderToStaticMarkup(
+      <LoginView
+        step={{ name: "two-factor", mode: "verify", mustChangePassword: false, enrollment: null }}
+      />,
+    );
+    expect(html).toContain("Digite o código de 6 dígitos");
+    expect(html).toContain("códigos de recuperação");
+    expect(html).not.toContain('<svg viewBox="0 0 7');
+    expect(html).not.toContain('name="newPassword"');
+  });
+});
+
+describe("recovery codes step", () => {
+  it("lists the codes and needs a confirmation that they were saved", () => {
+    const codes = Array.from({ length: 10 }, (_, i) => `aaaa${i}-bbbbb`);
+    const html = renderToStaticMarkup(<LoginView step={{ name: "recovery-codes", codes }} />);
+    expect(html).toContain("Guarde seus códigos de recuperação");
+    expect(html.match(/<li><code>/g)).toHaveLength(10);
+    expect(html).toMatch(/<input type="checkbox" required="" name="saved"/);
+    expect(html).toContain(">Continuar</button>");
+    expect(html).toContain(">Baixar .txt</button>");
+  });
+});
+
+describe("two-factor helpers", () => {
+  it("draws one square per dark module", () => {
+    const html = renderToStaticMarkup(<QrCode rows={["10", "01"]} />);
+    expect(html).toContain('viewBox="0 0 6 6"');
+    expect(html.match(/h1v1h-1z/g)).toHaveLength(2);
+  });
+
+  it("groups the key and writes the recovery file", () => {
+    expect(groupKey("ABCDEFGHIJ")).toBe("ABCD EFGH IJ");
+    expect(recoveryFile(["a-b", "c-d"], "site.test")).toBe(
+      "Stilus: códigos de recuperação (site.test)\nCada código funciona uma vez. Guarde em um lugar seguro.\n\na-b\nc-d\n",
+    );
   });
 });

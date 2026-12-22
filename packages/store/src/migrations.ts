@@ -40,6 +40,9 @@ CREATE TABLE stilus.text_versions (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   key text NOT NULL REFERENCES stilus.texts (key) ON DELETE CASCADE,
   value text NOT NULL,
+  -- The value before the first edit was the default from the code: undoing back to it shows the
+  -- code's default again (texts.value becomes NULL).
+  is_default boolean NOT NULL DEFAULT false,
   editor_id uuid REFERENCES stilus.editors (id) ON DELETE SET NULL,
   -- clock_timestamp keeps the order of rows written in one transaction.
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()

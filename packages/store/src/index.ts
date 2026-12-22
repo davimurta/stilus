@@ -3,3 +3,11 @@ export { migrate, pendingMigrations } from "./migrate.js";
 export { MIGRATIONS, type Migration } from "./migrations.js";
 export { StoreNotMigratedError, readTextValues } from "./texts.js";
 export * from "./auth/index.js";
+export {
+  ABSOLUTE_MAX_LENGTH,
+  checkTextValue,
+  saveText,
+  undoText,
+  type EditError,
+  type EditResult,
+} from "./edits.js";

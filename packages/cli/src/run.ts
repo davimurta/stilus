@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { LAYOUT_INSTRUCTIONS, NEXT_STEPS, initProject } from "./init.js";
 import { runEditor } from "./editor.js";
+import { runImport } from "./import.js";
 import { runMigrate } from "./migrate.js";
 import { syncToDatabase } from "./database-sync.js";
 import { scanProject, type ScanProblem } from "./scan.js";
@@ -20,6 +21,8 @@ const USAGE = `Usage:
   stilus sync [dir]            Scan and register the keys: in STILUS_DATABASE_URL when set
                                (tables created or updated first), else on the central API
   stilus migrate               Create or update the Stilus tables (needs STILUS_DATABASE_URL)
+  stilus import [dir]          Move from the central panel: register the keys in
+                               STILUS_DATABASE_URL and copy the panel's edited texts
   stilus editor add --email <email> [--role owner|editor]
                                Create an editor and print a temporary password (shown once)
   stilus editor reset --email <email> [--two-factor]
@@ -40,7 +43,7 @@ export async function run(args: string[], io: Io): Promise<number> {
 
   const directory = resolve(rest.find((arg) => !arg.startsWith("--")) ?? ".");
 
-  if (command !== "scan" && command !== "sync" && command !== "init") {
+  if (command !== "scan" && command !== "sync" && command !== "init" && command !== "import") {
     io.err(USAGE);
     return command === "help" || command === "--help" ? 0 : 1;
   }
@@ -87,6 +90,7 @@ export async function run(args: string[], io: Io): Promise<number> {
     io.err("No texts found. Nothing was sent (an empty sync would orphan every key).");
     return 1;
   }
+  if (command === "import") return runImport(result.keys, io);
   if (io.env.STILUS_DATABASE_URL) return syncToDatabase(result.keys, io);
   try {
     const config = readSyncConfig(io.env);

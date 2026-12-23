@@ -8,7 +8,10 @@
 
 Editors open the published site, click a text, change it and press Enter. The page regenerates in
 seconds. Developers keep the site as it is: texts stay in the code as defaults, and the site keeps
-working (with those defaults) even if Stilus is down.
+working (with those defaults) even if its database is down.
+
+Each site keeps its texts and editors in **its own Postgres**: there is no central service to run,
+pay for or trust with every client's data.
 
 - [How it works](#how-it-works)
 - [Features](#features)
@@ -16,10 +19,11 @@ working (with those defaults) even if Stilus is down.
 - [Quick start: add Stilus to a site](#quick-start-add-stilus-to-a-site)
 - [Marking texts](#marking-texts)
 - [Editing](#editing)
-- [The panel](#the-panel)
+- [The menu](#the-menu)
 - [CLI](#cli)
 - [Configuration](#configuration)
 - [Deploy](#deploy)
+- [Moving from the central panel (0.2)](#moving-from-the-central-panel-02)
 - [Security](#security)
 - [Requirements and limits](#requirements-and-limits)
 - [Development](#development)
@@ -29,26 +33,26 @@ working (with those defaults) even if Stilus is down.
 ## How it works
 
 ```
-                 ┌──────────────── Stilus panel (central service) ────────────────┐
-                 │  REST API /api/v1 · admin panel · Postgres (texts, versions)    │
-                 └───────▲───────────────────▲──────────────────────┬──────────────┘
-          GET texts      │      save / undo  │                      │ signed webhook
-          (site API key) │  (editor session) │                      │ (HMAC, 5 min window)
-                 ┌───────┴───────────────────┴──────────────────────▼──────────────┐
-                 │  Your Next.js site + @davimurta/stilus-next                      │
-                 │  <Text> renders the stored value (ISR, cache tag per site)       │
-                 │  /api/stilus/* relays login, save, undo and receives the webhook │
-                 └──────────────────────────────────────────────────────────────────┘
+   ┌──────────────── Your Next.js site + @davimurta/stilus-next ────────────────┐
+   │  <Text> renders the stored value (ISR, cache tag stilus:texts)              │
+   │  /api/stilus/* : two-factor login, save, undo, menu; revalidates in-process │
+   └───────────────────────────────┬─────────────────────────────────────────────┘
+                                   │ server only (STILUS_DATABASE_URL)
+   ┌───────────────────────────────▼─────────────────────────────────────────────┐
+   │  The site's own Postgres, schema "stilus": texts, versions, editors,        │
+   │  sessions, activity (Neon, Supabase, Railway… a free plan is enough)        │
+   └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 1. A developer marks texts in the site with `<Text k="home.hero.title">Default</Text>`.
-2. `stilus sync` reads the code and registers the keys (and their default texts) on the panel.
-3. When a page renders, the SDK fetches the site's texts in one cached request (ISR, tag
-   `stilus:<siteId>`) and shows the stored value, or the default when there is none.
-4. An editor logs in at `https://<site>/editar`. The site shows a small toolbar; texts become
-   clickable.
-5. On save, the panel stores a new version and calls the site's webhook, which revalidates the
-   cache tag. The page reloads with the new text.
+2. `stilus sync` (locally or in CI) creates the tables and registers the keys with their default
+   texts in the site's database.
+3. When a page renders, the SDK reads the edited texts in one cached query (ISR, tag
+   `stilus:texts`) and shows the stored value, or the default when there is none.
+4. An editor logs in at `https://<site>/editar` with a password and an authenticator app. The
+   site shows a small toolbar; texts become clickable.
+5. On save, the site stores a new version and revalidates the cache tag in the same request. The
+   page reloads with the new text.
 
 Visitors never download the editor: it is loaded only when the editor cookie is present.
 
@@ -56,36 +60,35 @@ Visitors never download the editor: it is loaded only when the editor cookie is 
 
 - **Inline editor** on the live site: click, type, Enter to save, Esc to cancel, Shift+Enter for a
   line break, undo per browser tab, works on links and buttons without navigating.
-- **Fast and static-friendly**: one request per render pass for all texts, cached by Next with ISR;
-  pages stay static. A site that does not answer the update webhook is retried in the background
-  (with backoff), and a 1-hour safety net covers the rest.
-- **Always renders**: network errors, timeouts (5 s) or a missing configuration fall back to the
+- **Menu** in the editor bar: every text (also metadata and texts not on screen) with search,
+  history and restore; the editor's account; editors and activity for owners.
+- **Fast and static-friendly**: one query per render pass for all texts, cached by Next with ISR;
+  pages stay static.
+- **Always renders**: database errors, timeouts (5 s) or a missing configuration fall back to the
   default texts in the code.
-- **Versions and history** for every text, with author and date; restore any version.
-- **Panel** to search and edit texts, filter by page and status, see orphan and new keys, and
-  re-send a revalidation.
-- **CLI** to set up a site (`stilus init`), list texts (`stilus scan`) and register keys
-  (`stilus sync`). Reads the TypeScript AST, including texts kept in `as const` constant files.
-- **Secure by default**: argon2id passwords, httpOnly session cookie, Origin checks, signed
-  webhooks, hashed site keys, login rate limiting, plain-text rendering only.
+- **Two factors, always**: scrypt passwords, mandatory authenticator app, recovery codes, locks
+  per email and IP, strict session cookies. See [Security](#security).
+- **CLI** to set up a site (`stilus init`), list texts (`stilus scan`), register keys
+  (`stilus sync`) and manage editors (`stilus editor`). Reads the TypeScript AST, including texts
+  kept in `as const` constant files.
 
 ## Packages
 
-| Package                                                  | What it is                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`@davimurta/stilus-next`](packages/next/README.md)      | SDK for Next.js: `<Text>`, `t()`, route handlers, loader, login    |
-| [`@davimurta/stilus`](packages/cli/README.md)            | CLI (`stilus`): `init`, `scan`, `sync`                             |
-| [`@davimurta/stilus-shared`](packages/shared)            | Internal schemas shared by the SDK, the CLI and the panel          |
-| [`@davimurta/stilus-store`](packages/store/README.md)    | Internal: tables and migrations in the site's own Postgres         |
-| [`apps/panel`](apps/panel/README.md) (not published)     | Central service: REST API, admin panel, admin commands, migrations |
-| [`apps/example-site`](apps/example-site) (not published) | Next.js site used to develop and test the SDK end to end           |
+| Package                                                  | What it is                                                      |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| [`@davimurta/stilus-next`](packages/next/README.md)      | SDK for Next.js: `<Text>`, `t()`, route handlers, loader, login |
+| [`@davimurta/stilus`](packages/cli/README.md)            | CLI (`stilus`): `init`, `scan`, `sync`, `editor`, `import`      |
+| [`@davimurta/stilus-store`](packages/store/README.md)    | Internal: tables, migrations and queries in the site's Postgres |
+| [`@davimurta/stilus-shared`](packages/shared)            | Internal schemas shared by the SDK and the CLI                  |
+| [`apps/panel`](apps/panel/README.md) (not published)     | The 0.2 central service, kept only until sites have moved       |
+| [`apps/example-site`](apps/example-site) (not published) | Next.js site used to develop and test the SDK end to end        |
 
 The four npm packages share one version number. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start: add Stilus to a site
 
-You need a running panel (see [Deploy](#deploy)) and a site created on it, which gives you
-`STILUS_SITE_ID`, `STILUS_SITE_KEY` and `STILUS_REVALIDATE_SECRET`.
+You need a Postgres for the site (a free Neon or Supabase plan is enough; an existing database of
+the site works too, Stilus only uses the `stilus` schema).
 
 **1. Install**
 
@@ -102,7 +105,7 @@ pnpm exec stilus init
 
 This creates (never overwriting a file):
 
-- `app/api/stilus/[...stilus]/route.ts`: login, logout, save, undo and the revalidation webhook
+- `app/api/stilus/[...stilus]/route.ts`: login, logout, save, undo and the menu
 - `app/editar/page.tsx`: the editors' login page
 - `.env.example`: the `STILUS_*` settings
 
@@ -126,24 +129,29 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 **4. Configure** (server-only variables, in `.env.local` and on your host)
 
 ```bash
-STILUS_SITE_ID=<site uuid>
-STILUS_API_URL=https://your-panel.example.com
-STILUS_SITE_KEY=<site API key>
-STILUS_REVALIDATE_SECRET=<revalidate secret>
+STILUS_DATABASE_URL=postgres://user:password@host/db   # pooled URL on serverless hosts
+STILUS_SECRET=<openssl rand -base64 32>
 ```
 
-**5. Mark texts** (see the next section), then register them:
+**5. Mark texts** (see the next section), then create the tables and register them:
 
 ```bash
 pnpm exec stilus sync
 ```
 
-**6. Deploy the site and try it**: open `https://<site>/editar`, log in, go back to a page, turn
-editing on and click a text.
+**6. Create the owner** (prints a temporary password once):
+
+```bash
+pnpm exec stilus editor add --email you@example.com --role owner
+```
+
+**7. Deploy the site and try it**: open `https://<site>/editar`, log in, set a new password and
+the authenticator app, save the recovery codes, go back to a page, turn editing on and click a
+text.
 
 ## Marking texts
 
-Only marked texts are editable. A mark is a key (its name on the panel) plus the default text,
+Only marked texts are editable. A mark is a key (its name in the menu) plus the default text,
 which stays in the code.
 
 ```tsx
@@ -195,7 +203,7 @@ import { Text as StilusText } from "@davimurta/stilus-next";
 Rules:
 
 - Keys are lowercase segments separated by dots: `home.hero.title`, `about.team.member-1`. The first
-  segment is the page shown on the panel.
+  segment groups the texts in the menu.
 - `k` and `description` must be string literals. The default text must be plain text or a constant
   whose type is one string. Anything else is an error with file and line, and `sync` sends nothing.
 - `<Text>` is a Server Component. For Client Components, get the text on the server with
@@ -206,9 +214,10 @@ Rules:
 
 ## Editing
 
-1. Open `https://<site>/editar` and log in with your panel account. You must be an editor or admin
-   of that site.
-2. A fixed toolbar appears on every page: editing on/off, status, undo, exit.
+1. Open `https://<site>/editar` and log in with your email, password and the code from your
+   authenticator app. The first login also sets a new password and the app, and shows 10
+   recovery codes once.
+2. A fixed toolbar appears on every page: menu, editing on/off, status, undo, exit.
 3. With editing on, editable texts are outlined on hover. Click one to edit it in place.
 4. **Enter** (or leaving the field) saves, **Shift+Enter** adds a line break (multiline texts only),
    **Esc** cancels. Pasted content becomes plain text.
@@ -216,96 +225,84 @@ Rules:
 
 Errors (for example the character limit) are shown in the toolbar and the text stays in edit mode.
 
-## The panel
+## The menu
 
-The panel is the central service: it stores texts, versions and users, and it is where admins and
-editors manage everything outside the page itself.
+**☰ Menu** in the toolbar opens a drawer (isolated from the site's CSS):
 
-- `/entrar`: login.
-- `/sites`: the sites you are a member of.
-- `/sites/{id}`: the texts of a site, with search (key, text, description), page and status
-  filters, and **Órfão** (key no longer in the code) and **Novo** (last 7 days) badges.
-- `/sites/{id}/textos/{key}`: edit a text with a live character counter, see its history and
-  restore any version.
-- `/conta`: change your password. Forgot it? `/recuperar-senha` sends a one-time link by e-mail.
-- When the last revalidation of a site failed, its pages show a **Revalidar agora** button.
+- **Textos**: every editable text grouped by page, with search that ignores accents, including the
+  ones not on screen (page titles, closed FAQ answers). Each one has its history, with author and
+  date, and any version can be restored.
+- **Minha conta**: the previous login and its IP, the recovery codes left, changing the password,
+  new recovery codes and changing the authenticator app (lost or new phone).
+- **Editores** (owners): invite editors (temporary password shown once), new temporary password,
+  reset two factors, unlock, disable.
+- **Atividade** (owners): the last 50 logins, failures, edits and access changes.
 
-Roles per site: **admin** and **editor** (both can edit texts). Sites and users are created with
-the admin commands (`pnpm --filter panel admin …`): see the [panel README](apps/panel/README.md).
-
-The REST API (`/api/v1`) is documented in the [panel README](apps/panel/README.md#api).
+Sensitive actions ask for the password again. Roles are **owner** and **editor**. Lost access:
+see [recovering access](docs/recovery.md).
 
 ## CLI
 
 ```bash
 stilus init [dir]            # add the route, the /editar page and .env.example
 stilus scan [dir] [--json]   # list the texts found in the code
-stilus sync [dir]            # scan, then register the keys on the panel
-stilus migrate               # create or update the stilus tables in STILUS_DATABASE_URL
-stilus editor add|reset|list # manage editors in the site's database (two factors required)
+stilus sync [dir]            # create or update the tables, then register the keys
+stilus migrate               # only create or update the tables
+stilus editor add|reset|list # manage editors (temporary passwords, shown once)
+stilus import [dir]          # move a site from the 0.2 central panel
 ```
-
-> **In progress (0.3.0):** texts and editors are moving from the central panel to each site's own
-> Postgres ([decision 0012](docs/decisions/0012-texts-in-the-site-database.md)). `stilus migrate`
-> creates those tables. With `STILUS_DATABASE_URL` and `STILUS_SECRET` set, `<Text>` and `t()`
-> read from them, editors log in with two factors (`stilus editor add`) and save and undo
-> straight into the site's database, and `stilus sync` registers the keys there (creating the
-> tables first). A menu in the editor bar covers texts, history, the account and, for owners,
-> editors and activity. What is left: the import from the panel and the release.
 
 `sync` creates new keys with their default text, marks keys that left the code as orphan (kept
 with their history), never overwrites edited values, and refuses an empty scan. Run it in CI
-before the build. Details: [CLI README](packages/cli/README.md).
+before the build. Commands that touch the database read `STILUS_DATABASE_URL` and never print it.
+Details: [CLI README](packages/cli/README.md).
 
 ## Configuration
 
-### Site (Next.js)
-
-| Variable                   | Where    | Description                                  |
-| -------------------------- | -------- | -------------------------------------------- |
-| `STILUS_SITE_ID`           | site, CI | Site id (uuid), from `create-site`           |
-| `STILUS_API_URL`           | site, CI | Panel URL, e.g. `https://stilus.example.com` |
-| `STILUS_SITE_KEY`          | site, CI | Site API key (read texts, sync). Shown once  |
-| `STILUS_REVALIDATE_SECRET` | site     | Verifies the webhook signature. Shown once   |
+| Variable              | Where    | Description                                                             |
+| --------------------- | -------- | ----------------------------------------------------------------------- |
+| `STILUS_DATABASE_URL` | site, CI | The site's Postgres. Pooled URL on serverless hosts (`prepare: false`)  |
+| `STILUS_SECRET`       | site     | At least 32 random characters; encrypts the authenticator keys. Keep it |
 
 Never prefix them with `NEXT_PUBLIC_`. Without them the site builds and renders the defaults.
-
-### Panel
-
-| Variable             | Description                                               |
-| -------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`       | Postgres connection string (pooled connections work)      |
-| `BETTER_AUTH_SECRET` | Session signing secret (`openssl rand -base64 32`)        |
-| `BETTER_AUTH_URL`    | Public URL of the panel                                   |
-| `RESEND_API_KEY`     | Resend API key, for password recovery e-mails             |
-| `EMAIL_FROM`         | Sender of those e-mails                                   |
-| `CRON_SECRET`        | Serverless only: protects the background-retry cron route |
+Losing `STILUS_SECRET` does not touch the texts, but every editor sets up two factors again.
 
 ## Deploy
 
-The panel is a Next.js app with Postgres. Two setups are documented in
-[docs/deploy.md](docs/deploy.md):
+The site deploys as before; it only needs the two variables and `stilus sync` before the build.
+[docs/deploy.md](docs/deploy.md) covers Vercel + Neon, Railway, Supabase, the first owner,
+backups and secrets.
 
-- **Railway**: panel, Postgres and sites in one place (migrations run as a pre-deploy command).
-- **Vercel + Neon**: panel on Vercel, Postgres on Neon (migrations from a GitHub Actions workflow).
+## Moving from the central panel (0.2)
 
-The guide also covers creating the first user and site, setting up each site, CI sync and
-rotating secrets.
+Up to 0.2 every site read its texts from a central panel. To move a site:
+
+1. Create its Postgres and set `STILUS_DATABASE_URL` and `STILUS_SECRET`, keeping the old
+   `STILUS_API_URL`, `STILUS_SITE_ID` and `STILUS_SITE_KEY` for now.
+2. Run `pnpm exec stilus import`: it creates the tables, registers the keys from the code and
+   copies the texts edited on the panel (each one undoable back to the code's default). It can run
+   again safely; texts already edited in the site are kept.
+3. Add the editors with `stilus editor add` (they set up two factors at their first login), and
+   change `app/editar/page.tsx` to `<LoginForm />` (or run `stilus init` on a copy to see it).
+4. Deploy, check the texts, then remove the four old panel variables.
+
+The panel itself (`apps/panel`) is frozen and will be removed once its sites have moved.
 
 ## Security
 
-- Passwords: argon2id. Sessions: Better Auth, 7 days. Accounts are created by an admin (no sign-up).
-- Login: 5 failures per email in 15 minutes answer `429`, across instances.
-- Password recovery: one-time link valid for 1 hour, same answer for unknown e-mails, 3 requests
-  per e-mail in 15 minutes; a reset ends every session.
-- The site keeps the editor session in an httpOnly cookie; a readable `stilus_edit=1` cookie only
-  turns the UI on. Permission is always decided by the panel.
-- Login, save, undo and logout on the site require a matching `Origin` (CSRF).
-- The site API key is stored hashed, is never sent with editor requests and never reaches the
-  browser.
-- Webhooks are HMAC-SHA256 signed, with a 5-minute window and the site id checked.
+Details and threats considered: [decision 0013](docs/decisions/0013-editor-login-security.md).
+
+- Passwords: scrypt (N=2^17), 12 to 128 characters. New editors get a temporary password.
+- Two factors are mandatory: TOTP authenticator app (a code is never accepted twice) and 10
+  single-use recovery codes, stored hashed. Authenticator keys are encrypted with `STILUS_SECRET`.
+- Locks: 5 failures per email lock it for 15 minutes, doubling up to 24 hours; 30 per IP. Unknown
+  emails answer the same, take the same time and are locked the same way.
+- Sessions: random token in a `__Host-` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`), only
+  its hash stored, 2 hours idle and 24 hours at most.
+- Every route accepts only `POST` with JSON and the site's own `Origin` (CSRF); answers are
+  `no-store`. Sensitive menu actions ask for the password again.
 - Texts are rendered as plain text only; `dangerouslySetInnerHTML` is never forwarded.
-- The panel sends security headers (CSP frame-ancestors, nosniff, referrer policy, HSTS).
+- The database URL stays on the server; a test checks that the store never reaches the browser.
 
 Found a vulnerability? Please open a private security advisory on GitHub instead of an issue.
 
@@ -314,8 +311,9 @@ Found a vulnerability? Please open a private security advisory on GitHub instead
 - **Next.js 16** with the App Router and React 19.
 - The site must run with a server (`next start`, Vercel, Railway…). `output: "export"` is not
   supported: Stilus needs ISR and route handlers.
-- Self-hosted sites with more than one instance need a shared cache handler, or one replica: the
-  webhook revalidates the instance it reaches.
+- Postgres only.
+- Self-hosted sites with more than one instance need a shared cache handler, or one replica: a
+  save revalidates the instance it reaches. Vercel and a single Railway instance work as they are.
 - Texts only (no images or rich text yet).
 
 ## Development
@@ -325,42 +323,41 @@ Requirements: Node.js 24 (`.nvmrc`), pnpm via Corepack (`corepack enable`), Dock
 ```bash
 pnpm install
 pnpm db:up                                   # Postgres 17 on localhost:54329
-cp apps/panel/.env.example apps/panel/.env
-pnpm --filter panel db:migrate
-pnpm --filter panel db:seed                  # dev admin user, example site and texts
-pnpm --filter panel dev                      # panel on http://localhost:3200
 pnpm --filter example-site dev               # example site on http://localhost:3100
 ```
+
+To edit the example site locally, see [its README](apps/example-site/README.md).
 
 ### Repository layout
 
 ```
 apps/
-  panel/          Central service: REST API, admin panel, admin commands, Drizzle migrations
+  panel/          The 0.2 central service (frozen, removed once sites have moved)
   example-site/   Next.js site used to develop and test the SDK
 packages/
   next/           @davimurta/stilus-next: SDK
   cli/            @davimurta/stilus: CLI
+  store/          @davimurta/stilus-store: tables, migrations and queries in the site's Postgres
   shared/         @davimurta/stilus-shared: shared schemas
-  store/          @davimurta/stilus-store: tables and migrations in the site's own Postgres
 docs/
   decisions/      Short architecture decision records
   deploy.md       Deploy guide
+  recovery.md     Recovering editors' access
   roadmap.md      Next phases
 e2e/              Playwright end-to-end tests
 ```
 
 ### Scripts
 
-| Command          | What it does                                                        |
-| ---------------- | ------------------------------------------------------------------- |
-| `pnpm db:up`     | Starts Postgres 17 (docker compose, port 54329)                     |
-| `pnpm lint`      | ESLint in every package and in the root files                       |
-| `pnpm typecheck` | TypeScript in every package and in the root files                   |
-| `pnpm test`      | Vitest: unit tests and panel integration tests (real Postgres)      |
-| `pnpm build`     | Builds every package and app                                        |
-| `pnpm test:e2e`  | Playwright: panel + example site builds (needs `db:up` and `build`) |
-| `pnpm check`     | Format check, lint, typecheck, test, build and e2e, in order (CI)   |
+| Command          | What it does                                                      |
+| ---------------- | ----------------------------------------------------------------- |
+| `pnpm db:up`     | Starts Postgres 17 (docker compose, port 54329)                   |
+| `pnpm lint`      | ESLint in every package and in the root files                     |
+| `pnpm typecheck` | TypeScript in every package and in the root files                 |
+| `pnpm test`      | Vitest: unit and integration tests (real Postgres)                |
+| `pnpm build`     | Builds every package and app                                      |
+| `pnpm test:e2e`  | Playwright: example site builds (needs `db:up` and `build`)       |
+| `pnpm check`     | Format check, lint, typecheck, test, build and e2e, in order (CI) |
 
 The first e2e run needs a browser: `pnpm exec playwright install chromium`.
 
@@ -382,8 +379,8 @@ and provenance (no npm token). Full steps: [docs/deploy.md](docs/deploy.md#publi
 ## Documentation
 
 - [SDK README](packages/next/README.md): setup, `<Text>`, `t()`, fetching, route handlers, overlay
-- [CLI README](packages/cli/README.md): init, scan, sync
-- [Panel README](apps/panel/README.md): admin commands, panel pages, REST API, database
+- [CLI README](packages/cli/README.md): init, scan, sync, editor, import
+- [Store README](packages/store/README.md): tables and migrations
 - [Deploy guide](docs/deploy.md)
 - [Recovering access](docs/recovery.md): forgotten passwords, lost phones, lost owners
 - [Decision records](docs/decisions)

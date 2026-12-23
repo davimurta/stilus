@@ -23,6 +23,11 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
 - SDK: editors replace their own authenticator from the menu (lost or new phone), with new
   recovery codes; the login says when a recovery code was used and how many are left, and
   "Esqueci minha senha" explains who can reset the access. Guide in `docs/recovery.md`.
+- CLI: `stilus import` moves a site from the central panel: registers the keys in the site's
+  database and copies the panel's edited texts (marked as imported, undoable, site edits kept).
+- CLI: `stilus init` generates the site database setup: `.env.example` with `STILUS_DATABASE_URL`
+  and `STILUS_SECRET`, and `/editar` with `<LoginForm />` (no panel link).
+- Docs: README and deploy guide rewritten for texts in each site's own database.
 
 ## 0.2.0 (2026-11-29)
 

@@ -1,165 +1,108 @@
 # Deploy
 
-Two setups are documented: **Railway** (panel, Postgres and sites in one place) and
-**Vercel + Neon**. Sites must run Next.js with a server; `output: "export"` does not work, because
-Stilus needs ISR and route handlers.
+Each site deploys as a normal Next.js app with a server (`next start`, Vercel, Railway…);
+`output: "export"` does not work, because Stilus needs ISR and route handlers. Stilus adds two
+things: a Postgres for the site and `stilus sync` before the build.
 
-## Railway
+## 1. The site's database
 
-### Panel and database
+Any Postgres 14+ works. Stilus only uses the `stilus` schema, so the site's existing database can
+be reused.
 
-1. New project → **Add PostgreSQL**.
-2. **New service → GitHub repo** (this repository), branch `main`. Settings:
-   - Root directory: repository root (the panel uses workspace packages).
-   - Build command: `pnpm turbo run build --filter=panel`
-   - Pre-deploy command: `pnpm --filter panel db:migrate`
-   - Start command: `pnpm --filter panel start` (listens on Railway's `PORT`)
-3. Variables of the panel service:
+- **Neon** (good with Vercel): create a project in a region close to the site (e.g.
+  `aws-sa-east-1`) and copy the **pooled** connection string (host contains `-pooler`).
+- **Supabase**: Project Settings → Database → connection string, **transaction pooler** (port 6543) for serverless hosts.
+- **Railway**: **Add PostgreSQL** in the site's project and reference it as
+  `${{Postgres.DATABASE_URL}}`. Railway's Postgres has no public address by default: run the CLI
+  inside the site's service with `railway ssh`, or enable the TCP proxy while you need it.
 
-   | Name                 | Value                                            |
-   | -------------------- | ------------------------------------------------ |
-   | `DATABASE_URL`       | `${{Postgres.DATABASE_URL}}`                     |
-   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`                        |
-   | `BETTER_AUTH_URL`    | The panel's public URL (Railway domain or yours) |
-   | `RESEND_API_KEY`     | Resend API key (password recovery e-mails)       |
-   | `EMAIL_FROM`         | Sender, e.g. `Stilus <nao-responda@seudominio>`  |
+The client uses `prepare: false` and at most 5 connections per process, so poolers work.
 
-4. Generate a domain, open `https://<panel>/entrar`, then create the first user and site
-   (section "First user and site" below). Railway's Postgres has no public address by default,
-   so run the admin commands inside the panel service with `railway ssh`:
+## 2. Variables
 
-   ```bash
-   railway ssh keys add                 # once: register your SSH public key
-   ssh-keyscan -t ed25519,rsa ssh.railway.com >> ~/.ssh/known_hosts   # once, if ssh asks
-   railway ssh --service panel -- pnpm --filter panel admin create-user \
-     --email voce@empresa.com --name "Seu nome"
-   ```
+Set on the host (server-only, never `NEXT_PUBLIC_`), and in CI for `stilus sync`:
 
-   To keep printed secrets off the screen, redirect the output of `create-site` to a file
-   (e.g. `| grep '^STILUS_' > .env.local` in the site's folder).
+| Name                  | Value                                                   |
+| --------------------- | ------------------------------------------------------- |
+| `STILUS_DATABASE_URL` | The connection string above                             |
+| `STILUS_SECRET`       | `openssl rand -base64 32`, only on the site (not in CI) |
 
-### Sites on Railway
+Keep `STILUS_SECRET` in a password manager: losing it means every editor sets up two factors
+again (texts are not affected). Do not point preview deployments at the production database.
 
-A Next.js site runs with `next start` as usual. **Keep one replica** (the default): the ISR cache
-lives on the instance, and the revalidation webhook reaches only one replica. With more replicas,
-the others would show the old text until the 1-hour safety net, unless a shared cache handler is
-configured.
+## 3. Sync before each build
 
-## Vercel + Neon
+`stilus sync` creates or updates the tables and registers the keys. Run it before `next build`,
+in CI or as part of the build command:
 
-### 1. Database (Neon)
-
-1. Create a Neon project (region close to the panel, e.g. `aws-sa-east-1`).
-2. Copy the **pooled** connection string (host contains `-pooler`). The client uses
-   `prepare: false`, so it works behind the pooler.
-3. Apply the migrations from your machine:
-
-   ```bash
-   DATABASE_URL="postgres://…-pooler…/neondb?sslmode=require" pnpm --filter panel db:migrate
-   ```
-
-   Or add `DATABASE_URL` as a GitHub Actions secret: the **Migrate** workflow applies migrations
-   on every push to `main` (and can be run by hand). On Railway the pre-deploy command does it.
-
-### 2. Panel (Vercel)
-
-1. Import the repository in Vercel. **Root Directory**: `apps/panel`. Framework: Next.js.
-   Vercel detects the pnpm workspace and builds the workspace packages the panel uses.
-2. Environment variables (Production):
-
-   | Name                 | Value                                            |
-   | -------------------- | ------------------------------------------------ |
-   | `DATABASE_URL`       | Neon pooled connection string                    |
-   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`                        |
-   | `BETTER_AUTH_URL`    | The panel URL, e.g. `https://stilus.example.com` |
-
-3. Deploy, then open `https://<panel>/entrar`.
-
-Do not point preview deployments at the production database.
-
-## First user and site
-
-From your machine, with the production `DATABASE_URL`:
-
-```bash
-export DATABASE_URL="postgres://…"
-pnpm --filter panel admin create-user --email voce@empresa.com --name "Seu nome"
-pnpm --filter panel admin create-site --name "Meu site" --domain meusite.com.br \
-  --revalidate-url https://meusite.com.br/api/stilus/revalidate --owner voce@empresa.com
-pnpm --filter panel admin create-user --email editor@empresa.com --name "Editor"
-pnpm --filter panel admin grant --email editor@empresa.com --site <siteId> --role editor
+```yaml
+- run: pnpm exec stilus sync
+  env:
+    STILUS_DATABASE_URL: ${{ secrets.STILUS_DATABASE_URL }}
 ```
 
-Passwords and the site settings are printed once. Store them in a password manager.
+On Vercel or Railway the build command can be `pnpm exec stilus sync && pnpm build`. It runs in
+one transaction and concurrent runs queue, so parallel builds are safe.
 
-Then make yourself a platform admin, so the rest (sites, users, access, key rotation) is done in
-the panel at `/admin`:
+## 4. The first owner
+
+From your machine (or `railway ssh`), with the production URL in the environment:
 
 ```bash
-pnpm --filter panel admin promote --email voce@empresa.com
+STILUS_DATABASE_URL="postgres://…" pnpm exec stilus editor add --email voce@empresa.com --role owner
 ```
 
-## Each site
+The temporary password is printed once: send it privately. At the first login the owner sets a
+new password and an authenticator app and saves the recovery codes; from then on, editors are
+invited from the site's menu. Lost access: [recovering access](recovery.md).
 
-1. `pnpm add @davimurta/stilus-next`, `pnpm add -D @davimurta/stilus` and `pnpm exec stilus init` (route, `/editar`, `.env.example`).
-2. Add `<StilusLoader />` to the root layout and mark texts with `<Text>` / `t()`.
-3. Set on the host (server-only, never `NEXT_PUBLIC_`):
-   `STILUS_SITE_ID`, `STILUS_API_URL` (panel URL), `STILUS_SITE_KEY`, `STILUS_REVALIDATE_SECRET`.
-4. Sync keys before each build, e.g. in CI:
+## 5. Check
 
-   ```yaml
-   - run: pnpm exec stilus sync
-     env:
-       STILUS_SITE_ID: ${{ secrets.STILUS_SITE_ID }}
-       STILUS_API_URL: ${{ secrets.STILUS_API_URL }}
-       STILUS_SITE_KEY: ${{ secrets.STILUS_SITE_KEY }}
-   ```
+Log in at `https://<site>/editar`, edit a text, then view the page source (the text is in the
+HTML) and the menu's **Atividade** tab.
 
-5. Check: edit a text at `https://<site>/editar`, then view the page source.
+## Hosting notes
 
-## Background revalidation retries
+- **Vercel**: nothing else. A save revalidates the cache for every region.
+- **Railway / any `next start` server**: keep **one replica** (the default). The ISR cache lives
+  on the instance and a save revalidates the instance it reaches; more replicas need a shared
+  cache handler.
+- **Backups**: the texts are the client's content. Use the provider's backups (Neon and Supabase
+  keep point-in-time history on paid plans; `pg_dump --schema=stilus` works anywhere).
 
-If a site does not answer the revalidation webhook, the panel retries in the background (30 s
-doubling up to 1 hour, 10 attempts).
+## Moving a site from the central panel (0.2)
 
-- **Railway / any `next start` server**: nothing to do. A worker in the panel process runs the due
-  retries every 30 seconds.
-- **Vercel (serverless)**: set `CRON_SECRET` (`openssl rand -base64 32`) on the panel and call
-  `https://<panel>/api/v1/cron/revalidations` every few minutes with
-  `Authorization: Bearer <CRON_SECRET>`. Vercel Cron sends that header itself (sub-daily schedules
-  need a paid plan); otherwise use any external scheduler, e.g. a GitHub Actions `schedule`.
+With the old `STILUS_API_URL`, `STILUS_SITE_ID` and `STILUS_SITE_KEY` still in the environment and
+the new `STILUS_DATABASE_URL`:
 
-## E-mail (password recovery)
+```bash
+pnpm exec stilus import
+```
 
-The panel sends "forgot password" e-mails through [Resend](https://resend.com):
-
-1. Create a Resend account and an API key with sending access.
-2. Verify your domain in Resend (DNS records), so e-mails can go to anyone. Before that, Resend's
-   test sender `onboarding@resend.dev` only delivers to your own address.
-3. Set `RESEND_API_KEY` and `EMAIL_FROM` on the panel. `BETTER_AUTH_URL` must be the public panel
-   URL: the link in the e-mail points to `<BETTER_AUTH_URL>/redefinir-senha`.
-
-Without `RESEND_API_KEY` nothing is sent (a warning is logged) and the page answers as usual.
-
-## Rotating secrets
-
-- Site API key: `pnpm --filter panel admin rotate-site-key --site <id>`, then update
-  `STILUS_SITE_KEY` on the site and in CI.
-- `BETTER_AUTH_SECRET`: changing it signs everyone out.
+It creates the tables, registers the keys from the code and copies the panel's edited texts.
+Editors are not copied: add them with `stilus editor add`. Then switch `app/editar/page.tsx` to
+`<LoginForm />`, set `STILUS_SECRET`, deploy, and remove `STILUS_API_URL`, `STILUS_SITE_ID`,
+`STILUS_SITE_KEY` and `STILUS_REVALIDATE_SECRET`. The panel's own deploy guide is in this file at
+the `v0.2.0` tag.
 
 ## Publishing the packages
 
-`@davimurta/stilus-next`, `@davimurta/stilus` (CLI) and `@davimurta/stilus-shared` share one
-version and are published by the **Release** workflow (`.github/workflows/release.yml`) when a
+`@davimurta/stilus-next`, `@davimurta/stilus` (CLI), `@davimurta/stilus-store` and
+`@davimurta/stilus-shared` share one version and are published by the **Release** workflow (`.github/workflows/release.yml`) when a
 `v*` tag is pushed. It uses npm trusted publishing: no npm token is stored anywhere, and each
 version gets a provenance statement linking it to the commit that built it.
 
 ### One-time setup on npmjs.com
 
-For each of the four packages (`@davimurta/stilus-store` is new in 0.3.0): **Settings → Trusted publishing → GitHub Actions**, with
+For each of the four packages: **Settings → Trusted publishing → GitHub Actions**, with
 organization or user `davimurta`, repository `stilus`, workflow filename `release.yml`
 (environment empty). Then, under **Publishing access**, choose "Require two-factor
 authentication and disallow tokens" so only the workflow can publish.
+
+A package that is not on npm yet (`@davimurta/stilus-store` before 0.3.0) has no settings page:
+publish its first version by hand from `packages/store` (`pnpm pack`, then
+`npm publish <file>.tgz --access public` with a granular token or `npm login`), then set up
+trusted publishing as above. Later versions come from the workflow.
 
 ### Releasing a version
 
@@ -172,5 +115,5 @@ authentication and disallow tokens" so only the workflow can publish.
    ```
 
 3. The workflow checks that the tag matches the versions, runs lint, typecheck, unit tests and
-   the build, packs (replacing `workspace:*` with real versions) and publishes `shared`, then the
-   CLI, then the SDK. A version already on npm is skipped, so a failed run can be re-run.
+   the build, packs (replacing `workspace:*` with real versions) and publishes `shared`, then
+   `store`, then the CLI, then the SDK. A version already on npm is skipped, so a failed run can be re-run.

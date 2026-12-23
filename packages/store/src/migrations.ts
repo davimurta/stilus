@@ -49,6 +49,8 @@ CREATE TABLE stilus.text_versions (
   -- code's default again (texts.value becomes NULL).
   is_default boolean NOT NULL DEFAULT false,
   editor_id uuid REFERENCES stilus.editors (id) ON DELETE SET NULL,
+  -- Copied from the central panel by stilus import (no editor of this site wrote it).
+  imported boolean NOT NULL DEFAULT false,
   -- clock_timestamp keeps the order of rows written in one transaction.
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );

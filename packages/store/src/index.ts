@@ -19,3 +19,4 @@ export {
   type TextEntry,
   type VersionEntry,
 } from "./menu-texts.js";
+export { importTexts, type ImportResult } from "./import.js";

@@ -48,21 +48,30 @@ export type VersionEntry = {
   id: string;
   value: string;
   isDefault: boolean;
+  imported: boolean;
   email: string | null;
   createdAt: Date;
 };
 
 export async function textHistory(sql: Sql, key: string, limit = 50): Promise<VersionEntry[]> {
   const rows = await sql<
-    { id: string; value: string; is_default: boolean; email: string | null; created_at: Date }[]
+    {
+      id: string;
+      value: string;
+      is_default: boolean;
+      imported: boolean;
+      email: string | null;
+      created_at: Date;
+    }[]
   >`
-    SELECT v.id, v.value, v.is_default, e.email, v.created_at
+    SELECT v.id, v.value, v.is_default, v.imported, e.email, v.created_at
     FROM stilus.text_versions v LEFT JOIN stilus.editors e ON e.id = v.editor_id
     WHERE v.key = ${key} ORDER BY v.created_at DESC, v.id DESC LIMIT ${limit}`;
   return rows.map((row) => ({
     id: String(row.id),
     value: row.value,
     isDefault: row.is_default,
+    imported: row.imported,
     email: row.email,
     createdAt: row.created_at,
   }));

@@ -33,12 +33,14 @@ describe("initProject", () => {
       "export const { GET, POST } = createStilusHandlers();",
     );
     expect(readFileSync(join(root, "app/editar/page.tsx"), "utf8")).toContain(
-      "<LoginForm forgotPasswordHref=",
+      "return <LoginForm />;",
     );
     const env = readFileSync(join(root, ".env.example"), "utf8");
-    for (const name of ["SITE_ID", "API_URL", "SITE_KEY", "REVALIDATE_SECRET"]) {
-      expect(env).toContain(`STILUS_${name}=`);
-    }
+    expect(env).toMatch(/^STILUS_DATABASE_URL=$/m);
+    expect(env).toMatch(/^STILUS_SECRET=$/m);
+    expect(env).toContain("openssl rand -base64 32");
+    // Panel settings are gone from new sites.
+    expect(env).not.toContain("STILUS_SITE_KEY");
     expect(env).not.toContain("NEXT_PUBLIC_STILUS");
   });
 
@@ -65,7 +67,7 @@ describe("initProject", () => {
     initProject(root);
     const env = readFileSync(join(root, ".env.example"), "utf8");
     expect(env.startsWith("DATABASE_URL=x\n")).toBe(true);
-    expect(env).toContain("STILUS_SITE_KEY=");
+    expect(env).toContain("STILUS_SECRET=");
   });
 
   it("warns about an unsupported Next version", () => {
@@ -114,6 +116,7 @@ describe("stilus init", () => {
     });
     expect(code).toBe(0);
     expect(out).toContain("created  app/editar/page.tsx");
+    expect(out.join("\n")).toContain("stilus editor add --email you@example.com --role owner");
     expect(out.join("\n")).toContain(
       'import { StilusLoader } from "@davimurta/stilus-next/loader";',
     );

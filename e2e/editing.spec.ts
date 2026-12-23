@@ -41,12 +41,14 @@ test("editor logs in through /editar and gets the session cookie and the edit fl
   expect(await page.evaluate(() => document.cookie)).not.toContain("stilus_session");
 });
 
-test("the site login links to the panel's password recovery", async ({ page }) => {
+test("the site login explains who resets the access instead of linking to the panel", async ({
+  page,
+}) => {
+  // 0.3.0: /editar is generated for the site's own database; the panel keeps its own recovery.
   await page.goto(`${SITE_URL}/editar`);
-  await expect(page.getByRole("link", { name: "Esqueci minha senha" })).toHaveAttribute(
-    "href",
-    `${PANEL_URL}/recuperar-senha`,
-  );
+  await expect(page.getByRole("link", { name: "Esqueci minha senha" })).toHaveCount(0);
+  await page.getByText("Esqueci minha senha").click();
+  await expect(page.getByText(/Peça ao dono do site uma senha temporária/)).toBeVisible();
 });
 
 test("wrong password shows an error and sets no cookie", async ({ page, context }) => {

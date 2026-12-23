@@ -6,9 +6,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// "Esqueci minha senha" opens the panel's recovery page (STILUS_API_URL, read on the server).
-const panelUrl = process.env.STILUS_API_URL?.replace(/\/$/, "");
-
+// Two-factor login against the site's own database. "Esqueci minha senha" explains that the
+// site's owner resets the access in the editor menu.
 export default function EditLoginPage() {
-  return <LoginForm forgotPasswordHref={panelUrl ? `${panelUrl}/recuperar-senha` : undefined} />;
+  return <LoginForm />;
 }

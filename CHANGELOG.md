@@ -3,7 +3,10 @@
 The npm packages (`@davimurta/stilus-next`, `@davimurta/stilus`, `@davimurta/stilus-shared` and,
 from 0.3.0, `@davimurta/stilus-store`) share one version number.
 
-## Unreleased
+## 0.3.0 (2026-12-23)
+
+Breaking: texts and editors live in each site's own Postgres (`STILUS_DATABASE_URL`, `STILUS_SECRET`).
+The central panel still works with 0.3.0 but is frozen; move sites with `stilus import`.
 
 - Store (new package): tables and migrations in the site's own Postgres (`stilus` schema).
 - CLI: `stilus migrate` creates or updates them from `STILUS_DATABASE_URL`.

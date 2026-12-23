@@ -75,6 +75,9 @@ describe("menu helpers", () => {
     );
     expect(describeActivity(entry("login.succeeded", { method: "totp" }))).toBe("Entrou");
     expect(describeActivity(entry("two_factor.changed"))).toBe("Trocou o app autenticador");
+    expect(describeActivity(entry("texts.imported", { count: 3 }))).toBe(
+      "Importou 3 textos do painel",
+    );
     expect(describeActivity(entry("something.new"))).toBe("something.new");
   });
 

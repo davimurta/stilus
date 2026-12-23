@@ -43,6 +43,7 @@ type Version = {
   id: string;
   value: string;
   isDefault: boolean;
+  imported?: boolean;
   email: string | null;
   createdAt: string;
 };
@@ -413,7 +414,11 @@ export function openMenu({ apiBase, onClose }: MenuOptions): void {
               item?.replaceWith(textItem(text));
             });
           }
-          const author = version.isDefault ? m.fromCode : (version.email ?? m.unknownAuthor);
+          const author = version.isDefault
+            ? m.fromCode
+            : version.imported
+              ? m.fromPanel
+              : (version.email ?? m.unknownAuthor);
           return h(
             "li",
             {},

@@ -89,6 +89,10 @@ export function describeActivity(entry: MenuActivity): string {
       return `Desfez ${key}`;
     case "text.restored_default":
       return `Voltou ${key} ao texto do código`;
+    case "texts.imported": {
+      const count = Number(detail(entry, "count") ?? 0);
+      return count === 1 ? "Importou 1 texto do painel" : `Importou ${count} textos do painel`;
+    }
     case "texts.synced":
       return "Textos sincronizados com o código";
     case "password.changed":

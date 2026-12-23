@@ -92,6 +92,7 @@ export const menuMessages = {
   current: "atual",
   restore: "Restaurar",
   fromCode: "Texto original do código",
+  fromPanel: "Importado do painel antigo",
   unknownAuthor: "Editor removido",
   email: "E-mail",
   role: "Papel",

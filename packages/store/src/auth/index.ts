@@ -63,3 +63,9 @@ export {
   type ManageError,
   type ManagedEditor,
 } from "./account.js";
+export {
+  AUTHENTICATOR_CHANGE_TTL_SECONDS,
+  confirmAuthenticatorChange,
+  startAuthenticatorChange,
+  type AuthenticatorChangeError,
+} from "./authenticator.js";

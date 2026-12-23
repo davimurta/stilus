@@ -133,7 +133,8 @@ export async function resetEditorAccess(
     if (input.twoFactor) {
       await tx`
         UPDATE stilus.editors
-        SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL
+        SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL,
+          pending_totp_secret = NULL, pending_totp_expires_at = NULL
         WHERE id = ${row.id}`;
       await tx`DELETE FROM stilus.recovery_codes WHERE editor_id = ${row.id}`;
     }

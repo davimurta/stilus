@@ -31,6 +31,9 @@ CREATE TABLE stilus.editors (
   totp_enabled_at timestamptz,
   -- Last accepted TOTP step: a code is never accepted twice.
   totp_last_step bigint,
+  -- A new authenticator being set up from the menu, until a code from it is confirmed.
+  pending_totp_secret text,
+  pending_totp_expires_at timestamptz,
   last_login_at timestamptz,
   disabled_at timestamptz,
   password_changed_at timestamptz NOT NULL DEFAULT now(),

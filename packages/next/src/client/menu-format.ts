@@ -70,7 +70,9 @@ export function describeActivity(entry: MenuActivity): string {
   const email = detailText(entry.detail, "email");
   switch (entry.action) {
     case "login.succeeded":
-      return "Entrou";
+      return detailText(entry.detail, "method") === "recovery"
+        ? "Entrou com um código de recuperação"
+        : "Entrou";
     case "login.password_ok":
       return "Senha correta, aguardando o código";
     case "login.failed":
@@ -93,6 +95,10 @@ export function describeActivity(entry: MenuActivity): string {
       return "Trocou a senha";
     case "password.confirm_failed":
       return "Errou a senha ao confirmar uma ação";
+    case "two_factor.changed":
+      return "Trocou o app autenticador";
+    case "two_factor.confirm_failed":
+      return "Errou o código ao trocar o app autenticador";
     case "recovery_codes.regenerated":
       return "Gerou novos códigos de recuperação";
     case "editor.created":

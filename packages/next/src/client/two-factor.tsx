@@ -2,19 +2,26 @@
 
 import { messages } from "./messages.js";
 
-/** Draws the QR modules ("1" dark, "0" light) as one SVG path: no HTML from the server. */
-export function QrCode({ rows, className }: { rows: string[]; className?: string | undefined }) {
-  const size = rows.length;
-  const quiet = 2;
+const QUIET = 2;
+
+/** The QR modules ("1" dark, "0" light) as one SVG path, with a quiet zone of 2 modules. */
+export function qrPath(rows: string[]): { d: string; viewBox: string } {
   let d = "";
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x += 1)
-      if (row[x] === "1") d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+      if (row[x] === "1") d += `M${x + QUIET} ${y + QUIET}h1v1h-1z`;
   });
+  const side = rows.length + QUIET * 2;
+  return { d, viewBox: `0 0 ${side} ${side}` };
+}
+
+/** Draws the QR code as one SVG path: no HTML from the server. */
+export function QrCode({ rows, className }: { rows: string[]; className?: string | undefined }) {
+  const { d, viewBox } = qrPath(rows);
   return (
     <svg
       className={className}
-      viewBox={`0 0 ${size + quiet * 2} ${size + quiet * 2}`}
+      viewBox={viewBox}
       role="img"
       aria-label={messages.qrLabel}
       shapeRendering="crispEdges"

@@ -151,6 +151,9 @@ authenticator keys). Every editor uses two factors; see
   each text's history and restores versions; owners manage editors and see the activity. Every
   sensitive action asks for the current password again. See
   [decision 0014](../../docs/decisions/0014-editor-menu.md).
+- Lost access: the owner resets editors from the menu, an editor with a recovery code replaces
+  their own authenticator (Minha conta › Trocar app autenticador), and the CLI is the last resort.
+  See [recovering access](../../docs/recovery.md).
 - Only keys registered by `stilus sync` can be edited. Limits, single lines and the 10 000
   character cap are checked on the server too.
 

@@ -167,6 +167,42 @@ describe("menu for editors", () => {
     expect(jar.has("stilus_session")).toBe(false);
   });
 
+  it("replaces the authenticator after the password and a code from the new app", async () => {
+    const jar = await loginAs("bia@site.test", "editor");
+    expect((await post("menu/two-factor/start", { password: "errada errada" }, jar)).status).toBe(
+      403,
+    );
+    const started = await post("menu/two-factor/start", { password: PASSWORD }, jar);
+    expect(started.status).toBe(200);
+    const body = (await started.json()) as { secret: string; uri: string; qr: string[] };
+    expect(body.uri).toMatch(/^otpauth:\/\/totp\/Stilus%20\(site\.test\)/);
+    expect(body.qr.every((row) => /^[01]+$/.test(row))).toBe(true);
+
+    const wrong = await post("menu/two-factor/confirm", { code: "000000" }, jar);
+    expect(wrong.status).toBe(400);
+    const ok = await post(
+      "menu/two-factor/confirm",
+      { code: totpCode(body.secret, totpStep(new Date())) },
+      jar,
+    );
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { recoveryCodes: string[] }).recoveryCodes).toHaveLength(10);
+    expect((await post("menu/overview", {}, jar)).status).toBe(200);
+  });
+
+  it("tells the login form when a recovery code was used", async () => {
+    const fresh = await loginAs("rui@site.test", "editor");
+    const codes = (
+      (await (await post("menu/recovery-codes", { password: PASSWORD }, fresh)).json()) as {
+        recoveryCodes: string[];
+      }
+    ).recoveryCodes;
+    const jar: Jar = new Map();
+    await post("login", { email: "rui@site.test", password: PASSWORD }, jar);
+    const verify = await post("login/verify", { code: codes[0] }, jar);
+    expect(await verify.json()).toMatchObject({ method: "recovery", recoveryCodesLeft: 9 });
+  });
+
   it("needs a session", async () => {
     expect((await post("menu/overview", {})).status).toBe(401);
   });

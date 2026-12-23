@@ -16,8 +16,8 @@ export type LoginFormProps = {
    */
   unstyled?: boolean;
   /**
-   * Link to the panel's "forgot password" page (`<panel>/recuperar-senha`). Without it, the link is
-   * not shown. `stilus init` passes it from STILUS_API_URL.
+   * Link to the panel's "forgot password" page (`<panel>/recuperar-senha`). Without it (site
+   * database mode), "Esqueci minha senha" opens a short help on who can reset the access.
    */
   forgotPasswordHref?: string | undefined;
 };
@@ -36,7 +36,9 @@ export type LoginStep =
       mustChangePassword: boolean;
       enrollment: Enrollment | null;
     }
-  | { name: "recovery-codes"; codes: string[] };
+  | { name: "recovery-codes"; codes: string[] }
+  /** Signed in with a recovery code: points to replacing the authenticator. */
+  | { name: "recovery-used"; left: number };
 
 /** Pen nib: the Stilus mark. */
 function StilusMark() {
@@ -141,16 +143,22 @@ export function LoginForm(props: LoginFormProps) {
       if (response.status === 429) setStep({ name: "password" });
       return;
     }
-    const body = data as { recoveryCodes?: string[] | null };
+    const body = data as {
+      recoveryCodes?: string[] | null;
+      method?: string;
+      recoveryCodesLeft?: number;
+    };
     if (body.recoveryCodes?.length)
       return setStep({ name: "recovery-codes", codes: body.recoveryCodes });
+    if (body.method === "recovery")
+      return setStep({ name: "recovery-used", left: body.recoveryCodesLeft ?? 0 });
     done();
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (step.name === "recovery-codes") return done();
+    if (step.name === "recovery-codes" || step.name === "recovery-used") return done();
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -203,7 +211,9 @@ export function LoginView({
       ? messages.loginTitle
       : step.name === "two-factor"
         ? messages.twoFactorTitle
-        : messages.recoveryTitle;
+        : step.name === "recovery-used"
+          ? messages.recoveryUsedTitle
+          : messages.recoveryTitle;
   const subtitle =
     step.name === "password"
       ? messages.loginSubtitle
@@ -211,7 +221,9 @@ export function LoginView({
         ? step.mode === "enroll"
           ? messages.enrollSubtitle
           : messages.verifySubtitle
-        : messages.recoverySubtitle;
+        : step.name === "recovery-used"
+          ? messages.recoveryUsedSubtitle(step.left)
+          : messages.recoverySubtitle;
 
   // The hint sits outside the label, so the field's accessible name is only the label.
   const input = (name: string, label: string, attrs: Record<string, unknown>, hint?: string) => {
@@ -302,6 +314,8 @@ export function LoginView({
         )}
       </>
     );
+  } else if (step.name === "recovery-used") {
+    body = <p className={c("hint")}>{messages.recoveryUsedHint}</p>;
   } else {
     const text = step.codes.join("\n");
     body = (
@@ -389,12 +403,20 @@ export function LoginView({
       >
         {label}
       </button>
-      {step.name === "password" && forgotPasswordHref ? (
-        <p className={c("links")}>
-          <a className={c("link")} href={forgotPasswordHref}>
-            {messages.forgotPassword}
-          </a>
-        </p>
+      {step.name === "password" ? (
+        forgotPasswordHref ? (
+          <p className={c("links")}>
+            <a className={c("link")} href={forgotPasswordHref}>
+              {messages.forgotPassword}
+            </a>
+          </p>
+        ) : (
+          // Site database mode: no email service, so the help says who can reset the access.
+          <details className={c("help")}>
+            <summary className={c("link")}>{messages.forgotPassword}</summary>
+            <p className={c("hint")}>{messages.forgotPasswordHelp}</p>
+          </details>
+        )
       ) : null}
       {step.name === "two-factor" ? (
         <p className={c("links")}>

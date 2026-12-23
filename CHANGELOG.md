@@ -20,6 +20,9 @@ from 0.3.0, `@davimurta/stilus-store`) share one version number.
 - SDK: a Menu in the editor bar (site database): every text with search, history and restore; own
   account (previous login, password, recovery codes); for owners, editors (invite, reset, unlock,
   disable) and activity. Sensitive actions ask for the password again.
+- SDK: editors replace their own authenticator from the menu (lost or new phone), with new
+  recovery codes; the login says when a recovery code was used and how many are left, and
+  "Esqueci minha senha" explains who can reset the access. Guide in `docs/recovery.md`.
 
 ## 0.2.0 (2026-11-29)
 

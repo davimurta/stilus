@@ -28,7 +28,8 @@ stilus editor list
   kept, unless `--two-factor` is given (lost phone and no recovery code left).
 - `list` shows each editor's role, two-factor state and last login. No secrets.
 
-The owner will also manage editors from the site itself; the CLI is the last resort.
+Owners manage editors from the site's menu; the CLI is the last resort (for example, the only
+owner lost access). See [recovering access](../../docs/recovery.md).
 
 ## Init
 

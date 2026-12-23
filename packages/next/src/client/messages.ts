@@ -4,6 +4,8 @@ export const messages = {
   loginSubtitle: "Use sua conta do Stilus para editar os textos deste site.",
   loginFooter: "Edição de textos com Stilus",
   forgotPassword: "Esqueci minha senha",
+  forgotPasswordHelp:
+    "Peça ao dono do site uma senha temporária (Menu › Editores). Perdeu só o celular? Entre com a senha e use um código de recuperação. Se você é o único dono, fale com quem desenvolveu o site.",
   email: "E-mail",
   password: "Senha",
   submit: "Entrar",
@@ -36,6 +38,14 @@ export const messages = {
   downloadCodes: "Baixar .txt",
   savedCodes: "Guardei os códigos em um lugar seguro",
   continue: "Continuar",
+
+  recoveryUsedTitle: "Você entrou com um código de recuperação",
+  recoveryUsedSubtitle: (left: number) =>
+    left === 0
+      ? "Esse era o último código. Gere novos códigos agora."
+      : `Cada código vale uma vez. ${left === 1 ? "Resta 1" : `Restam ${left}`}.`,
+  recoveryUsedHint:
+    "Perdeu o celular ou trocou de aparelho? Abra ☰ Menu › Minha conta › Trocar app autenticador. Isso também gera códigos novos.",
 
   toolbarLabel: "Edição de textos",
   editOn: "Edição ligada",
@@ -102,6 +112,18 @@ export const menuMessages = {
   passwordChanged: "Senha trocada.",
   newCodes: "Gerar novos códigos de recuperação",
   newCodesHint: "Os códigos antigos param de funcionar.",
+  lowCodes: "Restam poucos códigos de recuperação: gere novos.",
+  changeAuthenticator: "Trocar app autenticador",
+  changeAuthenticatorHint:
+    "Use ao perder o celular ou trocar de aparelho. O app atual continua valendo até você confirmar o novo.",
+  continue: "Continuar",
+  scanNew: "Escaneie com o app novo e digite o código que ele mostrar.",
+  qrLabel: "QR code para o app autenticador",
+  manualKey: "Não consegue escanear? Digite esta chave no app:",
+  newAppCode: "Código do app novo",
+  confirmApp: "Confirmar app novo",
+  authenticatorChanged:
+    "App autenticador trocado. Suas outras sessões foram encerradas e os códigos antigos pararam de funcionar.",
   codesOnce: "Guarde estes códigos agora: eles não serão mostrados de novo.",
   copy: "Copiar",
   copied: "Copiado",

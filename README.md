@@ -385,6 +385,7 @@ and provenance (no npm token). Full steps: [docs/deploy.md](docs/deploy.md#publi
 - [CLI README](packages/cli/README.md): init, scan, sync
 - [Panel README](apps/panel/README.md): admin commands, panel pages, REST API, database
 - [Deploy guide](docs/deploy.md)
+- [Recovering access](docs/recovery.md): forgotten passwords, lost phones, lost owners
 - [Decision records](docs/decisions)
 - [Roadmap](docs/roadmap.md)
 - [Changelog](CHANGELOG.md)

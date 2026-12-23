@@ -54,6 +54,9 @@ export const LOGIN_STYLES = `
 .stilus-login__links { margin: 0; font-size: 14px; text-align: center; }
 .stilus-login__link { color: #2f5d50; text-decoration: underline; text-underline-offset: 2px; }
 .stilus-login__link:hover { color: #264c41; }
+.stilus-login__help { display: grid; gap: 8px; font-size: 14px; text-align: center; }
+.stilus-login__help summary { cursor: pointer; list-style: none; }
+.stilus-login__help summary::-webkit-details-marker { display: none; }
 .stilus-login__group { display: grid; gap: 6px; }
 .stilus-login__hint { margin: 0; font-size: 13px; font-weight: 400; color: #5f6368; }
 .stilus-login__qr { display: grid; gap: 10px; justify-items: center; text-align: center; }

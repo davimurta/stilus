@@ -2,7 +2,9 @@ import "server-only";
 import { textKeySchema } from "@davimurta/stilus-shared";
 import {
   changePassword,
+  confirmAuthenticatorChange,
   confirmPassword,
+  createSecretBox,
   getAccount,
   inviteEditor,
   listManagedEditors,
@@ -12,8 +14,10 @@ import {
   resetOtherEditor,
   restoreVersion,
   setEditorDisabled,
+  startAuthenticatorChange,
   textHistory,
   unlockEditor,
+  type AuthenticatorChangeError,
   type ConfirmError,
   type ManageError,
   type PasswordProblem,
@@ -26,7 +30,9 @@ import { clearedDatabaseCookies, readCookie, sessionCookieName } from "./cookies
 import {
   clientIp,
   error,
+  issuerFor,
   json,
+  qrRows,
   readBody,
   sessionEditor,
   type DatabaseRouteOptions,
@@ -42,6 +48,8 @@ const schemas = {
   "menu/restore": z.object({ key: textKeySchema, versionId: z.string().regex(/^\d{1,18}$/) }),
   "menu/password": z.object({ currentPassword: password, newPassword: z.string().max(512) }),
   "menu/recovery-codes": z.object({ password }),
+  "menu/two-factor/start": z.object({ password }),
+  "menu/two-factor/confirm": z.object({ code: z.string().regex(/^\d{6}$/) }),
   "menu/editors/invite": z.object({
     password,
     email: z.string().min(3).max(254),
@@ -68,6 +76,12 @@ const passwordErrors: Record<PasswordProblem, string> = {
   too_short: "A nova senha precisa ter pelo menos 12 caracteres.",
   too_long: "A nova senha pode ter no máximo 128 caracteres.",
   same_as_email: "A nova senha não pode ser igual ao e-mail.",
+};
+const authenticatorErrors: Record<AuthenticatorChangeError, [number, string]> = {
+  not_started: [409, "Comece a troca do app autenticador de novo."],
+  expired: [409, "O tempo para confirmar acabou. Comece a troca de novo."],
+  invalid_code: [400, "Código incorreto. Use o código do app novo."],
+  too_many_attempts: confirmErrors.too_many_attempts,
 };
 const manageErrors: Record<ManageError, [number, string]> = {
   not_found: [404, "Editor não encontrado."],
@@ -161,6 +175,38 @@ export async function handleDatabaseMenu(
       const confirmed = await confirm((body as { password: string }).password);
       if (!confirmed.ok) return confirmFailure(request, confirmed.error);
       return json({ recoveryCodes: await regenerateRecoveryCodes(sql, editor.id, ctx) });
+    }
+    case "menu/two-factor/start": {
+      const confirmed = await confirm((body as { password: string }).password);
+      if (!confirmed.ok) return confirmFailure(request, confirmed.error);
+      const started = await startAuthenticatorChange(
+        sql,
+        editor.id,
+        { issuer: issuerFor(request) },
+        { secretBox: createSecretBox(config.secret), ...(options.now ? { now: options.now } : {}) },
+      );
+      if (!started.ok) return error(404, started.error, "Editor não encontrado.");
+      return json({ secret: started.secret, uri: started.uri, qr: qrRows(started.uri) });
+    }
+    case "menu/two-factor/confirm": {
+      const result = await confirmAuthenticatorChange(
+        sql,
+        {
+          editorId: editor.id,
+          code: (body as { code: string }).code,
+          sessionToken: readCookie(request, sessionCookieName(request)) ?? "",
+        },
+        ctx,
+        { secretBox: createSecretBox(config.secret), ...(options.now ? { now: options.now } : {}) },
+      );
+      if (result.ok) return json({ recoveryCodes: result.recoveryCodes });
+      const [status, text] = authenticatorErrors[result.error];
+      return error(
+        status,
+        result.error,
+        text,
+        result.error === "too_many_attempts" ? clearedDatabaseCookies(request) : [],
+      );
     }
     default:
       return manage(action, body, sql, editor, confirm, request, cost);

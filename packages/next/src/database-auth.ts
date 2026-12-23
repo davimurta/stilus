@@ -103,6 +103,15 @@ export async function sessionEditor(
   return validateSession(sql, token, options.now ? { now: options.now } : {});
 }
 
+/** QR modules as rows of "1"/"0": the browser draws them, so no markup crosses the wire. */
+export const qrRows = (uri: string): string[] =>
+  encode(uri, { ecc: "M", border: 0 }).data.map((row) =>
+    row.map((dark) => (dark ? "1" : "0")).join(""),
+  );
+
+/** The name shown in the authenticator app. */
+export const issuerFor = (request: Request) => `Stilus (${new URL(request.url).host})`;
+
 /**
  * Login, two factors, session and logout against the site's own database (0013). The caller has
  * already checked the method, the Origin (CSRF) and the JSON content type.
@@ -138,8 +147,7 @@ export async function handleDatabaseAuth(
   if (action === "login/enroll") {
     const token = readCookie(request, challengeCookieName(request));
     if (!token) return error(401, "challenge_expired", EXPIRED);
-    const host = new URL(request.url).host;
-    const result = await getEnrollment(sql, token, { issuer: `Stilus (${host})` }, auth);
+    const result = await getEnrollment(sql, token, { issuer: issuerFor(request) }, auth);
     if (!result.ok) {
       return result.error === "already_enrolled"
         ? error(409, result.error, "O app autenticador já está configurado.")
@@ -148,10 +156,7 @@ export async function handleDatabaseAuth(
     return json({
       secret: result.secret,
       uri: result.uri,
-      // QR modules as rows of "1"/"0": the form draws them, so no markup crosses the wire.
-      qr: encode(result.uri, { ecc: "M", border: 0 }).data.map((row) =>
-        row.map((dark) => (dark ? "1" : "0")).join(""),
-      ),
+      qr: qrRows(result.uri),
       email: result.email,
     });
   }
@@ -179,6 +184,7 @@ export async function handleDatabaseAuth(
     return json(
       {
         editor: { email: result.editor.email, role: result.editor.role },
+        method: result.method,
         recoveryCodes: result.recoveryCodes,
         recoveryCodesLeft: result.recoveryCodesLeft,
       },

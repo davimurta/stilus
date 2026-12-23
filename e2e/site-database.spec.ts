@@ -10,16 +10,17 @@ const EMAIL = "dona@site.test";
 const NEW_PASSWORD = "nova senha da dona do site";
 let temporaryPassword = "";
 let authenticatorKey = "";
+let recoveryCodes: string[] = [];
 let lastStep = 0;
 
 /** A code the server has not seen yet: codes are single-use, so wait for a new step if needed. */
-async function freshCode(): Promise<string> {
+async function freshCode(key = authenticatorKey): Promise<string> {
   for (;;) {
     const current = totpStep(new Date());
     const step = Math.max(current, lastStep + 1);
     if (step <= current + 1) {
       lastStep = step;
-      return totpCode(authenticatorKey, step);
+      return totpCode(key, step);
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
@@ -73,6 +74,10 @@ test("first login: new password, authenticator and recovery codes", async ({ pag
   await expect(
     page.getByRole("list", { name: "Guarde seus códigos de recuperação" }).getByRole("listitem"),
   ).toHaveCount(10);
+  recoveryCodes = await page
+    .getByRole("list", { name: "Guarde seus códigos de recuperação" })
+    .getByRole("listitem")
+    .allTextContents();
   await page.getByLabel("Guardei os códigos em um lugar seguro").check();
   await page.getByRole("button", { name: "Continuar" }).click();
 
@@ -242,4 +247,59 @@ test("the menu edits any text, restores history and lets the owner invite editor
   await expect(biaPage.getByLabel("Nova senha", { exact: true })).toBeVisible();
   await expect(biaPage.getByRole("img", { name: "QR code para o app autenticador" })).toBeVisible();
   await other.close();
+});
+
+test("a lost phone: recovery code at the login, then a new authenticator from the menu", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto("/editar");
+  await page.getByText("Esqueci minha senha").click();
+  await expect(page.getByText(/Peça ao dono do site uma senha temporária/)).toBeVisible();
+
+  await enterPassword(page, NEW_PASSWORD);
+  await page.getByLabel("Código do app").fill(recoveryCodes[0] ?? "");
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Você entrou com um código de recuperação" }),
+  ).toBeVisible();
+  await expect(page.getByText("Cada código vale uma vez. Restam 9.")).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(toolbar(page)).toBeVisible();
+
+  await toolbar(page).getByRole("button", { name: /Menu/ }).click();
+  const menu = page.getByRole("dialog", { name: "Menu do Stilus" });
+  await menu.getByRole("tab", { name: "Minha conta" }).click();
+  const change = menu.getByRole("form", { name: "Trocar app autenticador" });
+  await change.getByLabel("Senha atual").fill(NEW_PASSWORD);
+  await change.getByRole("button", { name: "Continuar" }).click();
+  await expect(change.getByRole("img", { name: "QR code para o app autenticador" })).toBeVisible();
+  const oldKey = authenticatorKey;
+  const newKey = ((await change.locator("[data-authenticator-key]").textContent()) ?? "").replace(
+    /\s/g,
+    "",
+  );
+  expect(newKey).toMatch(/^[A-Z2-7]{32}$/);
+  expect(newKey).not.toBe(oldKey);
+  await change.getByLabel("Código do app novo").fill(await freshCode(newKey));
+  await change.getByRole("button", { name: "Confirmar app novo" }).click();
+  await expect(change.getByText(/App autenticador trocado/)).toBeVisible();
+  await expect(
+    change.getByRole("list", { name: "Códigos de recuperação" }).getByRole("listitem"),
+  ).toHaveCount(10);
+  authenticatorKey = newKey;
+  await page.keyboard.press("Escape");
+  await toolbar(page).getByRole("button", { name: "Sair" }).click();
+  await expect(toolbar(page)).toHaveCount(0);
+
+  // The old phone no longer works; the new one does.
+  await enterPassword(page, NEW_PASSWORD);
+  await page.getByLabel("Código do app").fill(await freshCode(oldKey));
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "Código incorreto. Confira o app autenticador e tente de novo.",
+  );
+  await page.getByLabel("Código do app").fill(await freshCode());
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(toolbar(page)).toBeVisible();
 });

@@ -95,6 +95,18 @@ used as an attack.
   locks for known and unknown emails, IP locks, idle and absolute session limits, and that no
   password, token, key or recovery code is stored in clear.
 
+## Recovery (Phase 7)
+
+- An editor can replace their own authenticator from the menu (lost or new phone): password
+  first, then a code from the new app within 10 minutes. The new key is held in
+  `editors.pending_totp_secret` (encrypted) and replaces the old one only after that code, so an
+  abandoned change locks nobody out. Success issues new recovery codes and ends the other
+  sessions; 5 wrong codes lock the email and end every session.
+- After a login with a recovery code the form says how many are left and points to that change.
+- "Esqueci minha senha" on the login page explains who can reset the access (no email service).
+- Every scenario, from a forgotten password to a lost `STILUS_SECRET`, is in
+  [docs/recovery.md](../recovery.md).
+
 ## Consequences
 
 - `STILUS_SECRET` is required. Losing it means every editor enrolls two factors again (texts are

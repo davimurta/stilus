@@ -11,7 +11,7 @@ import {
   type MenuText,
 } from "./menu-format.js";
 import { menuMessages as m } from "./messages.js";
-import { recoveryFile } from "./two-factor.js";
+import { groupKey, qrPath, recoveryFile } from "./two-factor.js";
 
 type Account = {
   email: string;
@@ -113,6 +113,7 @@ button:disabled { opacity: .55; cursor: default; }
 .message.error { background: #fdecea; color: #8c1d18; }
 .secret { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: #f4f3ee; }
 .secret code { font-size: 14px; color: #1d1d1f; }
+.qr { width: 184px; height: 184px; justify-self: center; border-radius: 8px; }
 .versions { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .versions li { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: #f6f5f0; }
 .versions .value { white-space: pre-line; }
@@ -453,10 +454,12 @@ export function openMenu({ apiBase, onClose }: MenuOptions): void {
           h("dt", {}, m.recoveryCodes),
           codes,
         ),
+        account.recoveryCodesLeft <= 3 ? h("p", { class: "warn" }, m.lowCodes) : null,
         h("p", { class: "muted" }, m.previousLoginHint),
       ),
       passwordForm(),
       recoveryForm(),
+      authenticatorForm(),
     );
   }
 
@@ -544,6 +547,106 @@ export function openMenu({ apiBase, onClose }: MenuOptions): void {
       form.reset();
       if (overview) overview.account.recoveryCodesLeft = answer.data.recoveryCodes.length;
       status.replaceChildren(codesBox(answer.data.recoveryCodes));
+    });
+    return form;
+  }
+
+  function qrImage(rows: string[]): SVGSVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const { d, viewBox } = qrPath(rows);
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", viewBox);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", m.qrLabel);
+    svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("class", "qr");
+    const background = document.createElementNS(ns, "rect");
+    background.setAttribute("width", "100%");
+    background.setAttribute("height", "100%");
+    background.setAttribute("fill", "#fff");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "#000");
+    svg.append(background, path);
+    return svg;
+  }
+
+  /** Lost or new phone: password, then a code from the new app. The old app works until then. */
+  function authenticatorForm(): HTMLElement {
+    const password = h("input", {
+      type: "password",
+      autocomplete: "current-password",
+      required: true,
+    });
+    const status = h("div");
+    const step = h(
+      "div",
+      { class: "detail" },
+      h("label", {}, m.currentPassword, password),
+      status,
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { type: "submit", class: "secondary" }, m.continue),
+      ),
+    );
+    const form = h(
+      "form",
+      { class: "card", "aria-label": m.changeAuthenticator },
+      h("h4", {}, m.changeAuthenticator),
+      h("p", { class: "muted" }, m.changeAuthenticatorHint),
+      step,
+    );
+    let started = false;
+    const code = h("input", {
+      type: "text",
+      inputmode: "numeric",
+      autocomplete: "one-time-code",
+      pattern: "[0-9 ]{6,7}",
+      maxlength: "7",
+      required: true,
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!started) {
+        const answer = await call<{ secret: string; qr: string[] }>("menu/two-factor/start", {
+          password: password.value,
+        });
+        if (!answer.ok) {
+          status.replaceChildren(message(answer.message, true));
+          return;
+        }
+        started = true;
+        status.replaceChildren();
+        step.replaceChildren(
+          h("p", {}, m.scanNew),
+          h(
+            "div",
+            { class: "secret" },
+            qrImage(answer.data.qr),
+            h("p", { class: "muted" }, m.manualKey),
+            h("code", { "data-authenticator-key": true }, groupKey(answer.data.secret)),
+          ),
+          h("label", {}, m.newAppCode, code),
+          status,
+          h(
+            "div",
+            { class: "actions" },
+            h("button", { type: "submit", class: "primary" }, m.confirmApp),
+          ),
+        );
+        code.focus();
+        return;
+      }
+      const answer = await call<{ recoveryCodes: string[] }>("menu/two-factor/confirm", {
+        code: code.value.replace(/\s/g, ""),
+      });
+      if (!answer.ok) {
+        status.replaceChildren(message(answer.message, true));
+        return;
+      }
+      if (overview) overview.account.recoveryCodesLeft = answer.data.recoveryCodes.length;
+      step.replaceChildren(message(m.authenticatorChanged), codesBox(answer.data.recoveryCodes));
     });
     return form;
   }

@@ -40,14 +40,33 @@ describe("LoginForm", () => {
   });
 });
 
-describe("forgot password link", () => {
-  it("is shown only with forgotPasswordHref", () => {
-    expect(renderToStaticMarkup(<LoginForm />)).not.toContain("Esqueci minha senha");
+describe("forgot password", () => {
+  it("explains who can reset the access without forgotPasswordHref", () => {
+    const html = renderToStaticMarkup(<LoginForm />);
+    expect(html).toMatch(/<details[^>]*><summary[^>]*>Esqueci minha senha<\/summary>/);
+    expect(html).toContain("Peça ao dono do site uma senha temporária");
+    expect(html).not.toContain("<a ");
+  });
+
+  it("links to the panel with forgotPasswordHref", () => {
     const html = renderToStaticMarkup(
       <LoginForm forgotPasswordHref="https://painel.example.com/recuperar-senha" />,
     );
     expect(html).toContain(
       'href="https://painel.example.com/recuperar-senha">Esqueci minha senha</a>',
+    );
+  });
+});
+
+describe("after a recovery code", () => {
+  it("says how many codes are left and how to replace the authenticator", () => {
+    const html = renderToStaticMarkup(<LoginView step={{ name: "recovery-used", left: 3 }} />);
+    expect(html).toContain("Você entrou com um código de recuperação");
+    expect(html).toContain("Restam 3.");
+    expect(html).toContain("Trocar app autenticador");
+    expect(html).toContain(">Continuar</button>");
+    expect(renderToStaticMarkup(<LoginView step={{ name: "recovery-used", left: 0 }} />)).toContain(
+      "Esse era o último código",
     );
   });
 });

@@ -70,6 +70,11 @@ describe("menu helpers", () => {
     expect(describeActivity(entry("editor.reset", { email: "a@b.co", twoFactor: true }))).toBe(
       "Redefiniu senha e 2FA de a@b.co",
     );
+    expect(describeActivity(entry("login.succeeded", { method: "recovery" }))).toBe(
+      "Entrou com um código de recuperação",
+    );
+    expect(describeActivity(entry("login.succeeded", { method: "totp" }))).toBe("Entrou");
+    expect(describeActivity(entry("two_factor.changed"))).toBe("Trocou o app autenticador");
     expect(describeActivity(entry("something.new"))).toBe("something.new");
   });
 
